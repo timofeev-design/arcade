@@ -1416,6 +1416,15 @@ function ptPlace(ln, cv, hx) {   // до 820 px надпись «ВЕДРО 2/3�
     return r; };
 })();
 </script>
+<style id="loot22">   /* «Получен предмет» на всех версиях: ведро слева, подпись справа, вместе по центру рамки; на компьютере подарок крупнее */
+.win5 .loot { justify-content:center !important; }
+.win5 .loot > img { position:static !important; translate:none !important; }
+.win5 .loot > div { text-align:left !important; }
+@media (min-width:1200px) {
+  .win5 .loot { gap:24px !important; min-height:120px !important; padding:16px 24px !important; }
+  .win5 .loot > img { width:80px !important; height:80px !important; }
+}
+</style>
 <script id="android-fs">   /* Android: по «Играть» игра на весь экран, по «Выйти» обратно; на iPhone не трогаем */
 (() => { if (!/Android/i.test(navigator.userAgent)) return; const de = document.documentElement;
   $("play").addEventListener("click", () => { if (!document.fullscreenElement && de.requestFullscreen) de.requestFullscreen({ navigationUI:"hide" }).catch(() => {}); });
