@@ -1427,7 +1427,7 @@ function ptPlace(ln, cv, hx) {   // до 820 px надпись «ВЕДРО 2/3�
 </script>
 <style id="loot22">   /* «Получен предмет» на всех версиях: ведро слева, подпись справа, вместе по центру рамки; на компьютере подарок крупнее */
 .win5 .loot { justify-content:center !important; }
-.win5 .loot > img { position:static !important; translate:none !important; }
+.win5 .loot > img, .win5 .loot > canvas { position:static !important; translate:none !important; flex:none; }
 .win5 .loot > div { text-align:left !important; }
 @media (min-width:1200px) {
   .win5 .loot { gap:24px !important; min-height:120px !important; padding:16px 24px !important; }
