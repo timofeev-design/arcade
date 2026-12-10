@@ -1172,9 +1172,9 @@ new MutationObserver(ms => ms.forEach(m => m.type === "characterData" ? nbNode(m
     if (tab) { const c = pc.width * 3 <= wb.clientWidth && innerHeight > 900 ? 3 : 2; pc.style.width = pc.width * c + "px"; pc.style.height = pc.height * c + "px"; }
     else { const dp = dpr >= 2 ? Math.floor(2 * dpr) - 1 : 2, c = dp / (dpr >= 2 ? dpr : 1); pc.style.width = pc.width * c + "px"; pc.style.height = pc.height * c + "px"; }   // телефон: вёдра на шаг мельче, но каждый пиксель рисунка — целое число точек экрана
     const k = pc.offsetWidth / pc.width; pc.style.setProperty("margin-top", -Math.round(SKY * k) + "px", "important");
-    w.style.alignItems = tab ? "" : "flex-start"; w.style.paddingBottom = "0px"; w.style.paddingTop = tab ? "0px" : "96px";
+    w.style.alignItems = tab ? "" : "flex-start"; w.style.paddingBottom = "0px"; w.style.paddingTop = tab ? "0px" : "126px";
     const fit = (B, G) => { wb.style.gap = B + "px"; wl.style.gap = wr.style.gap = G + "px"; };
-    let B = tab ? 40 : 76, G = tab ? 20 : 16, T = tab ? 0 : 96; fit(B, G);
+    let B = tab ? 40 : 76, G = tab ? 20 : 16, T = tab ? 0 : 126;   /* телефон: босс с «Ряд собран!» на 30 px ниже прежнего */ fit(B, G);
     while (B > 12 && w.scrollHeight > w.clientHeight) { B -= 6; G = Math.max(8, G - 2); if (T > 20) { T -= 8; w.style.paddingTop = T + "px"; } fit(B, G); } };
 })();
 </script>
@@ -1313,6 +1313,8 @@ function ptPlace(ln, cv, hx) {   // до 820 px надпись «ВЕДРО 2/3�
 <style id="mob17">   /* телефон: окно работы до реплики, реплика 12 px, ПК/Телефон квадратные с крупной иконкой */
 @media (max-width:599px) {
   #s2 .stage, #s3 .stage { bottom:calc(var(--caph, 110px) - 16px) !important; }
+  #winst .win5 .num { padding:5px 4px 4px !important; } #winst .win5 .num b { font-size:16px !important; margin-bottom:4px !important; }   /* цифры компактнее: плашки ниже */
+  .win5 .btns { width:100% !important; }   /* «Хочу так же» во всю ширину — как цифры и предмет */
   #cap:not(.mid) .tx { font-size:12px !important; }
   #dev button { width:var(--bh) !important; min-width:0 !important; padding:0 !important; font-size:17px !important; line-height:1 !important; display:grid !important; place-items:center !important; }
 }
