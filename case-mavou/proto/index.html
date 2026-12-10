@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>MAVOU — прототип</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
+<style>
+  /* серый прототип MAVOU: 4 страницы, ширина 1200 — координаты сняты с прототипа из Figma */
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { background:#fff; }
+  body { font-family:"Helvetica Neue", Helvetica, Arial, sans-serif; color:#000; -webkit-font-smoothing:antialiased; }
+  .pg { position:relative; width:1200px; overflow:hidden; background:#fff; }
+  .a { position:absolute; white-space:nowrap; line-height:1; }
+  .ph { position:absolute; background:#d6d6da; border:1px solid #babac0;
+    background-image:linear-gradient(to top right, transparent calc(50% - .6px), #c3c3c8 50%, transparent calc(50% + .6px)),
+                     linear-gradient(to bottom right, transparent calc(50% - .6px), #c3c3c8 50%, transparent calc(50% + .6px)); }
+  .serif { font-family:"Newsreader", "Iowan Old Style", Georgia, serif; font-variant-numeric:oldstyle-nums; color:#19180a; }
+  .nav { font-size:15px; top:31px; }
+  .crumb { font-size:13.8px; top:97px; left:37px; color:#000; }
+  .crumb i { font-style:normal; color:#c8c8c8; }
+  .p18 { font-size:19.5px; line-height:22.5px; white-space:pre; }
+  .card { position:absolute; text-align:center; }
+  .card .ph { position:static; display:block; }
+  .card b { display:block; font-weight:400; font-size:13.5px; margin-top:20px; white-space:nowrap; }
+  .card s { display:block; text-decoration:none; font-size:14px; margin-top:4px; }
+  .h { left:0; width:1200px; text-align:center; font-size:47px; line-height:48px; white-space:pre; }
+  .band { position:absolute; left:0; width:1200px; background:#eeeef0; }
+  .foot { position:absolute; left:0; width:1200px; background:#e7e7e7; }
+  .foot .col { position:absolute; top:44px; font-size:16px; line-height:18px; white-space:pre; }
+  .foot .yr { position:absolute; right:37px; bottom:35px; font-size:16px; }
+  .foot img { position:absolute; }
+  table { border-collapse:collapse; }
+</style>
+</head>
+<body>
+<div class="pg" id="pg"></div>
+<script>
+const P = new URLSearchParams(location.search).get("p") || "main";
+const pg = document.getElementById("pg");
+const add = h => pg.insertAdjacentHTML("beforeend", h);
+const ph = (x, y, w, h) => add(`<div class="ph" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></div>`);
+const txt = (x, y, cls, t, st = "") => add(`<div class="a ${cls}" style="left:${x}px;top:${y}px;${st}">${t}</div>`);
+const card = (x, y, w, h, name, price) => add(`<div class="card" style="left:${x}px;top:${y}px;width:${w}px"><span class="ph" style="width:${w}px;height:${h}px"></span><b>${name}</b><s class="serif">${price}</s></div>`);
+const head = () => { [["New", 37], ["Catalogue", 145], ["Accessories", 292], ["Gift card", 798], ["About us", 933]].forEach(([t, x]) => txt(x, 31, "nav", t));
+  add(`<img src="logo.png" alt="MAVOU" style="position:absolute;left:524px;top:16px;width:152px;height:40px">`);
+  add(`<img src="icons.png" alt="" style="position:absolute;left:1064px;top:24px;width:106px;height:30px">`); };
+const crumb = parts => add(`<div class="a crumb">${parts.map((p, i) => i < parts.length - 1 ? `<i>${p} | </i>` : p).join("")}</div>`);
+const geo = y => txt(0, y, "h serif", "Geometry of revolt.\nMadness tailored by hand.");
+const foot = (b, H) => { add(`<div class="band" style="top:${b}px;height:${H - b}px"></div>`);
+  add(`<div class="foot" style="top:${b + 39}px;height:${H - b - 39}px">
+    <div class="col" style="left:37px">Catalog\nDelivery\nPayment\nReturn and exchange\nPersonal account</div>
+    <div class="col" style="left:260px">About us\nPrivacy policy\nUser agreement\nContacts\nGift card policy</div>
+    <img src="social.png" alt="" style="left:1062px;top:31px;width:108px;height:40px">
+    <div class="yr">2025 ©</div></div>`);
+  add(`<img src="dog.png" alt="" style="position:absolute;left:872px;top:${b + 29}px;width:180px;height:167px">`); };
+const ABOUT1 = "MAVOU is a Russian brand working at the intersection of jewelry design, high fashion and dog equipment.\nWe create accessories that do not disguise themselves as “norm”, but boldly declare themselves.\nMade of Italian leather, handmade.";
+const ABOUT2 = "MAVOU is not about animals. It's about style. About bold choice. About feeling.\nFor those who are not afraid to stand out and emphasize their pet.";
+
+const PAGES = {
+  main:[3845, () => { head();
+    ph(37, 77, 553, 705); ph(609, 77, 554, 705);
+    txt(150, 842, "p18", ABOUT1);
+    [["Yellow & Purple Leash", "15 500 ₽"], ["Purple & Burgundy Collar", "14 500 ₽"], ["Burgundy & Dusty Pink Leash", "15 500 ₽"], ["Blue & Orange Leash", "15 500 ₽"], ["Green & Yellow Collar", "14 500 ₽"]]
+      .forEach(([n, p], i) => card([37, 261, 485, 711, 935][i], 1008, [212, 212, 213, 212, 228][i], 269, n, p));
+    geo(1438); ph(0, 1602, 1200, 800);
+    ph(37, 2440, 294, 463); ph(343, 2440, 510, 463); ph(865, 2440, 298, 463);
+    txt(260, 2962, "p18", ABOUT2); ph(0, 3086, 1200, 548); foot(3635, 3845); }],
+  catalog:[3319, () => { head(); crumb(["Main", "Catalogue"]);
+    add(`<div style="position:absolute;left:0;top:143px;width:1200px;height:497px;background:#f5f5f5"></div>`); ph(17, 153, 1166, 472);
+    txt(0, 700, "h serif", "Collars", "font-size:45px");
+    const C = [["Yellow & Purple Collar"], ["Purple & Burgundy Collar"], ["Burgundy & Dusty Pink Collar"], ["Blue & Orange Collar"], ["Green & Yellow Collar"], ["Dusty Pink & Blue Collar"], ["Brown & Sky Blue Collar"]];
+    C.forEach(([n], i) => card(37 + (i % 5) * 228, i < 5 ? 806 : 1157, 216, 261, n, "14 500 ₽"));
+    txt(0, 1551, "h serif", "Leashes", "font-size:45px");
+    const L = ["Yellow & Purple Leash", "Brown & Sky Blue Leash", "Burgundy & Dusty Pink Leash", "Blue & Orange Leash", "Purple & Burgundy Leash", "Green & Yellow Leash"];
+    L.forEach((n, i) => card(37 + (i % 5) * 228, i < 5 ? 1653 : 2006, 216, 261, n, "15 500 ₽"));
+    geo(2412); ph(0, 2560, 1200, 548); foot(3109, 3319); }],
+  card:[2275, () => { head(); crumb(["Main", "Catalogue", "Collars", "Mavou Dogma"]);
+    ph(38, 149, 552, 646);
+    txt(735, 147, "", "КОЖАНЫЙ ОШЕЙНИК<br>MAVOU DOGMA", "font-size:17.5px;line-height:18px");
+    txt(735, 199, "serif", "От 13 500 ₽", "font-size:19px");
+    add(`<img src="swatch.png" alt="" style="position:absolute;left:732px;top:270px;width:300px;height:48px">`);
+    txt(736, 333, "", "Purple &amp; Burgundy", "font-size:15.5px");
+    txt(736, 356, "", "XS S <b style=\"font-weight:500;color:#000\">M</b> L XL", "font-size:15.5px;color:#a7a7a7");
+    txt(1091, 354, "serif", "13 500 ₽", "font-size:19px");
+    add(`<div style="position:absolute;left:736px;top:395px;width:428px;height:46px;background:#eeeef0;border-radius:3px;font-size:12px;line-height:46px;text-align:center">ДОБАВИТЬ В КОРЗИНУ</div>`);
+    txt(735, 488, "", "Ошейник MAVOU — это аксессуар, который сочетает комфорт,\nизящество и архитектурную чёткость линий.\n\nСделан вручную из натуральной итальянской кожи.\nФурнитура премиум-класса.\nОбработанные урезы, внутренняя сторона — гладкая и мягкая.", "font-size:12.9px;line-height:14.2px;white-space:pre");
+    const rows = [["XS", "20–26", "2,0"], ["S", "25–31", "2,0"], ["M", "30–36", "2,5"], ["L", "35–43", "2,5"], ["XL", "35–43", "3,0"]];
+    add(`<div style="position:absolute;left:734px;top:657px;width:428px;font-size:12.6px">
+      <div style="position:relative;height:19px;border-bottom:2px solid #555">${[["Размерная сетка", 0], ["Обхват шеи, см", 158], ["Ширина, см", 296]].map(([t, x]) => `<span style="position:absolute;left:${x}px;top:1px">${t}</span>`).join("")}</div>
+      <div style="height:18px"></div>
+      ${rows.map((r, i) => `<div style="position:relative;height:20px;background:${i % 2 ? "transparent" : "#eeeef0"}">${r.map((t, k) => `<span style="position:absolute;left:${[1, 158, 296][k]}px;top:3px">${t}</span>`).join("")}</div>`).join("")}</div>`);
+    ph(38, 905, 273, 401); ph(323, 905, 555, 401); ph(890, 905, 273, 401);
+    geo(1362); ph(0, 1517, 1200, 548); foot(2066, 2275); }],
+  about:[2640, () => { head(); crumb(["Main", "About us"]);
+    ph(38, 150, 1124, 750); txt(143, 968, "p18", ABOUT1, "font-size:18.3px;line-height:21px");
+    ph(39, 1100, 668, 598); ph(720, 1100, 442, 598);
+    txt(291, 1770, "p18", ABOUT2, "font-size:18.3px;line-height:21px"); ph(0, 1881, 1200, 548); foot(2430, 2640); }] };
+const [H, build] = PAGES[P] || PAGES.main; pg.style.height = H + "px"; build();
+</script>
+</body>
+</html>

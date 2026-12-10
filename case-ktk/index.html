@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KTK — кейс · Неоновая аркада</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; background:#07040f; overflow:hidden; overscroll-behavior:none; font-family:"Press Start 2P", monospace; color:#07040f; }
+  .px { image-rendering:pixelated; }
+  button { font-family:inherit; }
+  #view { position:fixed; inset:0; overflow:hidden; }
+  #world { position:absolute; left:0; top:0; width:1783px; height:882px; transform-origin:0 0; will-change:transform; }
+  #world > * { position:absolute; }
+  #vig { position:fixed; inset:0; pointer-events:none; opacity:0; background:radial-gradient(ellipse at center, transparent 30%, #07040f 78%); }
+  #play { position:fixed; left:50%; bottom:12%; translate:-50% 0; z-index:5; font:14px/1 "Press Start 2P", monospace; color:#07040f;
+          background:#ff3c4c; border:0; padding:14px 20px 16px; box-shadow:0 4px 0 #07040f, 0 0 0 4px #07040f; cursor:pointer; }
+  #play:hover { filter:brightness(1.12); } #play:active { translate:-50% 3px; box-shadow:0 1px 0 #07040f, 0 0 0 4px #07040f; }
+  #hint { position:fixed; left:50%; top:18px; translate:-50% 0; font-size:9px; color:#8f86c2; z-index:5; white-space:nowrap; }
+  #beam { position:fixed; left:50%; top:50%; translate:-50% -50%; width:0; height:2px; background:#fff; box-shadow:0 0 24px #fff; z-index:30; pointer-events:none; display:none; }
+
+  /* ================= автомат крупно ================= */
+  #cab { position:fixed; inset:0; z-index:20; display:none; grid-template-rows:auto minmax(0,1fr) auto; grid-template-columns:22px minmax(0,1fr) 22px; background:#d9d5cf; }
+  #cab.on { display:grid; }
+  #cab .side { grid-row:1 / -1; background:#c4bfb8; box-shadow:inset -4px 0 0 #07040f; }
+  #cab .side.r { grid-column:3; box-shadow:inset 4px 0 0 #07040f; }
+  #cab .side::after { content:""; display:block; margin:30% auto 0; width:6px; height:40%; background:#ff3c4c; box-shadow:0 0 10px rgba(255,60,76,.6); }
+  /* табло */
+  #mq { grid-column:2; position:relative; display:flex; align-items:center; gap:12px; height:56px; padding:0 12px 0 18px; background:#07040f; border-bottom:4px solid #ff3c4c; }
+  #mq b { font-weight:normal; font-size:16px; color:#ff3c4c; text-shadow:0 0 10px rgba(255,60,76,.6); letter-spacing:.04em; white-space:nowrap; }
+  #mq .sp { flex:1; }
+  #go { font-size:10px; line-height:1; color:#07040f; background:#ff3c4c; text-decoration:none; padding:11px 13px; box-shadow:0 3px 0 #3b0a14; white-space:nowrap; }
+  #go:hover { background:#ff5a68; } #go:active { translate:0 2px; box-shadow:0 1px 0 #3b0a14; }
+  #exit, #snd { font-size:10px; line-height:1; color:#d9d2ff; background:none; border:2px solid #3b2f7a; padding:9px 11px; cursor:pointer; white-space:nowrap; }
+  #exit:hover, #snd:hover { color:#fff; border-color:#8f86c2; }
+  /* экран */
+  #bez { grid-column:2; padding:14px 14px; display:flex; min-height:0; background:#3a3540; box-shadow:inset 0 0 0 4px #07040f; margin:12px 12px 0; }
+  #scr { position:relative; flex:1; background:rgb(237,234,228); overflow:hidden; box-shadow:0 0 0 3px #07040f; }
+  #scr::after { content:""; position:absolute; inset:0; pointer-events:none; z-index:20; background:repeating-linear-gradient(0deg, rgba(0,0,0,.035) 0 2px, transparent 2px 4px); }
+  .scene { position:absolute; inset:0; display:none; }
+  .scene.on { display:block; }
+  /* стартовый экран — тот же автомат, что в комнате */
+  #attract { text-align:center; }
+  #attract .t { position:absolute; left:0; right:0; top:0; bottom:var(--fh, 35%); display:flex; flex-direction:column; justify-content:center; padding-bottom:12px; }
+  #attract h1 { font-weight:normal; font-size:44px; color:#ff3c4c; text-shadow:3px 3px 0 #07040f; margin:0 0 14px; }
+  #attract .sub { font-size:12px; color:#6b6560; margin-bottom:36px; }
+  #attract .btns { display:flex; flex-direction:column; align-items:center; gap:16px; }
+  .bigbtn { font-size:14px; line-height:1; padding:16px 22px 18px; border:0; cursor:pointer; text-decoration:none; color:#07040f; box-shadow:0 5px 0 #07040f, 0 0 0 3px #07040f; min-width:280px; text-align:center; }
+  .bigbtn:active { translate:0 3px; box-shadow:0 2px 0 #07040f, 0 0 0 3px #07040f; }
+  .bigbtn.y { background:#ffe36e; } .bigbtn.y:hover { background:#fff07f; }
+  .bigbtn.r { background:#ff3c4c; } .bigbtn.r:hover { background:#ff5a68; }
+  .bigbtn.g { background:#ece9e4; } .bigbtn.g:hover { background:#fff; }
+  #attract .btns { width:320px; max-width:86%; margin:0 auto; align-items:stretch; }
+  #attract .bigbtn { display:flex; box-sizing:border-box; width:100%; min-width:0; font-family:inherit; }
+  #attract .press { font-size:8px; color:#9b958e; margin-top:16px; }
+  #face { position:absolute; left:calc(50% - 64px); bottom:0; width:128px; height:109px; transform-origin:50% 100%; }
+  /* HUD боя */
+  #hud { position:absolute; left:0; right:0; top:0; height:54px; z-index:9; display:none; align-items:center; gap:14px; padding:0 14px; background:#07040f; color:#fff; font-size:10px; }
+  #hud.on { display:flex; }
+  #hud .bn { color:#ff3c4c; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #hp { display:flex; gap:4px; flex:none; }
+  #hp i { width:34px; height:14px; background:#ff3c4c; box-shadow:0 0 0 2px #fff; }
+  #hp i.off { background:#3a3540; }
+  #hud .sc { display:flex; gap:6px; flex:none; margin:0 auto; }
+  #hud .sc button { font:inherit; font-size:9px; line-height:1; color:#d9d2ff; background:none; border:2px solid #3b2f7a; padding:8px 10px; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
+  #hud .sc button b { font-weight:normal; color:#ffe36e; } #hud .sc button:hover { border-color:#8f86c2; }
+  #hud .sc button.on { background:#ffe36e; border-color:#ffe36e; color:#07040f; } #hud .sc button.on b { color:#07040f; }
+  .stage { position:absolute; left:0; right:0; top:54px; bottom:var(--caph, 110px); display:flex; align-items:center; justify-content:center; padding:16px; }
+  /* босс */
+  #boss { image-rendering:pixelated; }
+  .s1st { flex-direction:column; gap:14px; } .s1st .bname { font-size:14px; } @media (max-width:760px) { .rw .tag { font-size:10px; } .s1st .bname { font-size:11px; } }
+  .bname { font-size:16px; color:#07040f; text-align:center; } .bname b { font-weight:normal; color:#ff3c4c; text-shadow:2px 2px 0 #07040f; }
+  #boss.hit { animation:hit .3s steps(2) 2; } @keyframes hit { 50% { filter:brightness(3) saturate(0); translate:6px 0; } }
+  /* этапы */
+  .path { display:flex; align-items:center; justify-content:center; gap:0; width:100%; padding:0 16px; }
+  .stg { flex:0 1 190px; min-width:0; text-align:center; opacity:.15; transition:opacity .2s steps(2); }
+  .stg.on { opacity:1; }
+  .stg img { display:block; width:100%; aspect-ratio:16/10; object-fit:cover; box-shadow:0 0 0 3px #07040f; background:#1e1e1e; }
+  .stg b { display:block; font-weight:normal; font-size:10px; margin-top:12px; } .stg span { display:block; font-size:7px; color:#6b6560; margin-top:6px; }
+  .stg em { display:inline-block; font-style:normal; font-size:8px; color:#fff; background:#ff3c4c; padding:4px 6px; margin-bottom:8px; }
+  .path.big { display:flex; flex-direction:column; align-items:stretch; height:100%; gap:12px; padding:0; }
+  .path.big .chips { flex:none; display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap; }
+  .path.big .lab { font-size:8px; color:#07040f; margin-right:6px; } .path.big .lab b { font-weight:normal; color:#ff3c4c; }
+  .path.big .chips button { font:inherit; font-size:8px; padding:6px 9px; background:#fff; color:#07040f; border:0; box-shadow:0 0 0 2px #07040f; cursor:pointer; }
+  .path.big .chips button.on { background:#ff3c4c; color:#fff; }
+  .bigv { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; }
+  .bigv > img { max-width:100%; max-height:100%; display:block; box-shadow:0 0 0 3px #07040f; background:#1e1e1e; }
+  /* экран «Сайт»: карта слева, окно справа */
+  .site { display:grid; grid-template-columns:minmax(220px, 300px) 1fr; gap:18px; width:100%; height:100%; }
+  .tree { display:flex; flex-direction:column; justify-content:center; gap:10px; position:relative; }
+  .tree .tb { font:inherit; font-size:13px; line-height:1.3; text-align:left; padding:13px 14px; background:#fff; color:#07040f; border:0; box-shadow:0 0 0 2px #07040f, 3px 3px 0 2px #07040f; cursor:pointer; position:relative; }
+  .tree .tb small { display:block; font-size:9px; line-height:1.4; color:#ff3c4c; margin-top:7px; }
+  .tree .tb.kid { margin-left:28px; } .tree .tb.kid::before { content:""; position:absolute; left:-26px; top:50%; width:24px; height:2px; background:#07040f; }
+  .tree .tb.on { background:#ff3c4c; color:#fff; } .tree .tb.on small { color:#ffe36e; }
+  .tree .trunk { position:absolute; left:10px; width:2px; background:#07040f; }
+  .tree .tot { font-size:11px; line-height:1.5; color:#6b6560; margin-top:6px; } .tree .tot b { font-weight:normal; color:#ff3c4c; }
+  .sv { min-width:0; min-height:0; display:flex; align-items:center; justify-content:center; }
+  .how { display:flex; flex-direction:column; gap:12px; width:100%; height:100%; }
+  .how .tabs { flex:none; display:flex; gap:8px; justify-content:center; flex-wrap:wrap; align-items:center; }
+  .how .tabs button { font:inherit; font-size:9px; padding:8px 12px; background:#fff; color:#07040f; border:0; box-shadow:0 0 0 2px #07040f; cursor:pointer; }
+  .how .tabs button.on { background:#ff3c4c; color:#fff; }
+  .how .tabs .sub { display:flex; gap:6px; margin-left:6px; } .how .tabs .sub button { font-size:8px; padding:6px 9px; }
+  .how .tabs .sub button.on { background:#07040f; }
+  .covers { width:100%; height:100%; overflow:auto; display:flex; flex-direction:column; gap:10px; }
+  .covers h3 { flex:none; margin:0; font-weight:normal; font-size:10px; text-align:center; color:#07040f; } .covers h3 b { font-weight:normal; color:#ff3c4c; }
+  .cgrid { display:grid; grid-template-columns:repeat(5, 1fr); gap:10px; }
+  .cgrid figure { margin:0; background:#07040f; box-shadow:0 0 0 2px #07040f; transition:transform .15s steps(2), box-shadow .15s steps(2); }
+  .cgrid figure img { display:block; width:100%; aspect-ratio:960/560; object-fit:cover; }
+  .cgrid figcaption { font-size:6px; color:#fff; padding:5px 6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cgrid figure.hot { transform:translateY(-3px); box-shadow:0 0 0 3px #ff3c4c, 4px 4px 0 3px #07040f; } .cgrid figure.hot figcaption { background:#ff3c4c; }
+  .link { flex:0 1 34px; min-width:8px; height:4px; background:#07040f; margin-bottom:40px; opacity:.15; } .link.on { opacity:1; }
+  /* карта сайта */
+  .map { display:flex; flex-direction:column; align-items:center; font-size:12px; }
+  .map .node { background:#07040f; color:#fff; padding:14px 18px; box-shadow:0 0 0 3px #07040f; white-space:nowrap; text-align:center; line-height:1.5; cursor:pointer; border:0; font-family:inherit; font-size:inherit; }
+  .map .node:hover { background:#3b2f7a; }
+  .map .node.top { background:#ff3c4c; color:#07040f; font-size:15px; } .map .node.top:hover { background:#ff5a68; }
+  .map .node small { display:block; font-size:9px; color:#ffe36e; margin-top:4px; }
+  .map .node.top small { color:#07040f; }
+  .map .stem { width:4px; height:22px; background:#07040f; }
+  .map .row { display:flex; gap:16px; position:relative; padding-top:22px; flex-wrap:wrap; justify-content:center; }
+  .map .row::before { content:""; position:absolute; top:0; left:8%; right:8%; height:4px; background:#07040f; }
+  .map .row > div { position:relative; display:flex; flex-direction:column; align-items:center; }
+  .map .row > div::before { content:""; position:absolute; top:-22px; width:4px; height:22px; background:#07040f; }
+  .map .stack { box-shadow:0 0 0 3px #07040f, 5px 5px 0 0 #3a3540, 5px 5px 0 3px #07040f, 10px 10px 0 0 #3a3540, 10px 10px 0 3px #07040f; margin-right:10px; margin-bottom:10px; }
+  .map .total { margin-top:26px; font-size:9px; color:#6b6560; }
+  .map .total b { font-weight:normal; color:#ff3c4c; }
+  /* окно браузера / телефон */
+  .win { position:relative; height:100%; max-width:100%; aspect-ratio:16/10; display:flex; flex-direction:column; background:#07040f; box-shadow:0 0 0 3px #07040f; }
+  .win .bar { flex:none; height:28px; display:flex; align-items:center; gap:6px; padding:0 10px; background:#2a2630; }
+  .win .bar i { width:8px; height:8px; background:#5d5764; } .win .bar i:first-child { background:#ff3c4c; }
+  .win .bar span { flex:1; margin-left:8px; font-size:8px; color:#d9d2ff; background:#07040f; padding:5px 8px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .phone { position:relative; height:100%; aspect-ratio:390/760; max-width:100%; display:flex; flex-direction:column; background:#07040f; padding:14px 7px 16px; box-shadow:0 0 0 3px #3a3540; }
+  .phone::before { content:""; position:absolute; left:50%; top:5px; translate:-50% 0; width:30px; height:4px; background:#3a3540; }
+  .vp iframe.live, .gw iframe.live { position:absolute; left:0; top:0; border:0; transform-origin:0 0; background:#fff; display:block; }
+  .bigv.gw { position:relative; overflow:hidden; background:#fff; }
+  .vp { position:relative; flex:1; overflow:hidden; background:#e8e5df; cursor:ns-resize; }
+  .vp img { position:absolute; left:0; top:0; width:100%; will-change:transform; }
+.vp .pg { position:absolute; left:0; top:0; width:100%; overflow:hidden; will-change:transform; }
+  .vp .pg > img:not(.lv) { position:static; display:block; width:100%; transform:none !important; }
+  .vp .pg { container-type:inline-size; }
+  .vp .tp { position:absolute; font-family:"TikTok Sans", Arial, sans-serif; font-weight:900; text-transform:uppercase; color:#494949; white-space:nowrap; line-height:1; pointer-events:none; }
+  .vp .tp b { font-weight:900; animation:tpc .7s steps(1) infinite; } @keyframes tpc { 50% { opacity:0; } }
+  .vp .lv { position:absolute; display:block; object-fit:cover; pointer-events:none; }
+  .vp .tape { position:absolute; left:0; overflow:hidden; pointer-events:none; }
+  .vp .tape i { position:absolute; top:0; height:100%; background-repeat:repeat-x; background-size:50% 100%; animation:tape 34s linear infinite; }
+  @keyframes tape { from { transform:translateX(-50%); } to { transform:translateX(0); } }
+  @media (prefers-reduced-motion: reduce) { .vp .tape i { animation:none; } }
+  .vp .bl { container-type:inline-size; position:absolute; left:0; top:0; width:100%; overflow:hidden; pointer-events:none; }
+  .vp .bl i { position:absolute; background-repeat:no-repeat; }
+  .vp .sb { display:none; }
+  /* победа */
+  .win5 { text-align:center; max-width:720px; }
+  .win5 h2 { font-weight:normal; font-size:26px; color:#ff3c4c; text-shadow:3px 3px 0 #07040f; margin:0 0 20px; }
+  .nums { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-bottom:22px; }
+  .num { background:#07040f; color:#fff; padding:12px 14px; min-width:120px; text-align:center; box-shadow:0 0 0 3px #ff3c4c; }
+  .num b { display:block; font-weight:normal; font-size:24px; color:#ffe36e; margin-bottom:8px; } .num span { font-size:7px; line-height:1.6; color:#d9d2ff; }
+  .loot { display:inline-flex; gap:12px; align-items:center; border:3px dashed #07040f; padding:10px 14px; margin-bottom:22px; text-align:left; }
+  .loot canvas { width:48px; height:48px; image-rendering:pixelated; }
+  .loot i { display:block; font-style:normal; font-size:7px; color:#6b6560; margin-bottom:6px; } .loot b { font-weight:normal; font-size:10px; }
+  .tk { display:inline-flex; align-items:stretch; margin-bottom:10px; text-align:left; color:#07040f; filter:drop-shadow(0 0 14px rgba(157,255,90,.25)); }
+  .tkm { background:#9dff5a; padding:12px 18px 12px 20px; display:grid; grid-template-columns:auto 1fr; column-gap:12px; row-gap:7px; align-items:center;
+    -webkit-mask:radial-gradient(circle 7px at 0 50%, #0000 98%, #000); mask:radial-gradient(circle 7px at 0 50%, #0000 98%, #000); }
+  .tkm i { grid-column:1 / -1; font-style:normal; font-size:7px; color:#2c4a14; }
+  .tkm b { font-weight:normal; font-size:24px; line-height:1; } .tkm span { font-size:9px; line-height:1.5; }
+  .tkm u { grid-column:1 / -1; text-decoration:none; font-size:8px; }
+  .tkm em { font-style:normal; background:#07040f; color:#9dff5a; padding:4px 6px 3px; margin-left:6px; letter-spacing:1px; }
+  .tks { font:inherit; cursor:pointer; color:#07040f; background:#d2ffaa; border:0; border-left:3px dashed #2c4a14; width:46px; padding:0; position:relative; transform-origin:0 100%;
+    transition:transform .55s cubic-bezier(.3,.6,.4,1), opacity .55s; -webkit-mask:radial-gradient(circle 7px at 100% 50%, #0000 98%, #000); mask:radial-gradient(circle 7px at 100% 50%, #0000 98%, #000); }
+  .tks span { display:block; writing-mode:vertical-rl; rotate:180deg; font-size:8px; margin:auto; animation:tkp 1s steps(1) infinite; }
+  @keyframes tkp { 50% { opacity:.35; } }
+  .tks:hover { background:#eaffd8; } .tks:focus-visible { outline:3px solid #eef3ea; outline-offset:3px; }
+  .tk.torn .tks { transform:translate(26px, 34px) rotate(24deg); opacity:0; pointer-events:none; }
+  .tk.torn .tkm em { animation:tkc .4s steps(2) 2; } @keyframes tkc { 50% { background:#eef3ea; color:#07040f; } }
+  .tkok { font-size:7px; color:#8fa392; margin-bottom:22px; } .tkok.on { color:#9dff5a; }
+  @media (prefers-reduced-motion: reduce) { .tks { transition:none; } .tks span, .tk.torn .tkm em { animation:none; } }
+  .win5 .btns { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+  .win5 .bigbtn { min-width:0; font-size:12px; }
+  #burst { position:absolute; inset:0; pointer-events:none; z-index:8; image-rendering:pixelated; }
+  /* подпись */
+  #cap { position:absolute; left:12px; right:12px; bottom:12px; z-index:10; display:none; gap:12px; align-items:flex-start; background:#07040f; color:#fff; padding:10px 12px; box-shadow:0 0 0 3px #fff, 0 0 0 6px #07040f; }
+  #cap.on { display:flex; }
+  #cap img { width:72px; height:72px; flex:none; image-rendering:pixelated; background:rgb(237,234,228); object-fit:cover; object-position:top; }
+  #cap .who { font-size:10px; color:#ff3c4c; margin-bottom:9px; }
+  #cap .tx { font:500 17px/1.5 "JetBrains Mono", ui-monospace, monospace; letter-spacing:0; }
+  /* пульт */
+  #panel { grid-column:2; display:flex; align-items:center; gap:16px; padding:14px 22px 18px; margin:0 12px; background:#e4e0da; box-shadow:inset 0 4px 0 #07040f; }
+  .stick { position:relative; width:46px; height:52px; flex:none; }
+  .stick .base { position:absolute; left:4px; top:34px; width:38px; height:14px; background:#07040f; border-radius:50%; }
+  .stick .rod { position:absolute; left:20px; top:10px; width:6px; height:30px; background:#3a3540; transform-origin:50% 100%; transition:rotate .08s steps(2); }
+  .stick .ball { position:absolute; left:-9px; top:-14px; width:24px; height:24px; background:#ff3c4c; border-radius:50%; box-shadow:inset -4px -4px 0 #b3202e, inset 3px 3px 0 #ff8a94, 0 0 0 3px #07040f; }
+  .deco { display:flex; gap:8px; flex:none; } .deco i { width:16px; height:16px; border-radius:50%; background:#ff3c4c; box-shadow:0 0 0 3px #07040f, inset -3px -3px 0 #b3202e; }
+  .pspace { flex:1; }
+  #dev { display:flex; flex:none; box-shadow:0 0 0 3px #07040f; }
+  #dev button { height:46px; padding:0 12px; border:0; font-size:9px; cursor:pointer; background:#ece9e4; color:#3a3540; }
+  #dev button.on { background:#07040f; color:#ffe36e; }
+  #dev.off { opacity:.3; pointer-events:none; }
+  /* пиксельные стрелки: на одной линии с текстом */
+  .ic { display:block; flex:none; height:.9em; width:auto; translate:0 -.06em; }
+  .bigbtn, #go, #exit, #snd, #next, #prev { display:inline-flex; align-items:center; justify-content:center; gap:.75em; }
+  .bigbtn { padding:17px 22px; } #prev .ic { translate:0; }
+  #prev { height:50px; flex:none; cursor:pointer; font-size:11px; color:#07040f; background:transparent; border:3px solid #07040f; padding:0 16px; }
+  #prev:hover { background:rgba(7,4,15,.06); }
+  #next { height:50px; min-width:190px; flex:none; border:0; cursor:pointer; font-size:13px; color:#07040f; background:#ffe36e; padding:0 18px; box-shadow:0 5px 0 #07040f, 0 0 0 3px #07040f; }
+  #prev:active { translate:0 2px; }
+  #next:active { translate:0 2px; box-shadow:0 2px 0 #07040f, 0 0 0 3px #07040f; }
+  #prev:disabled { opacity:.3; cursor:default; }
+
+  @media (max-width:820px) {
+    #cab { grid-template-columns:8px minmax(0,1fr) 8px; } #cab .side::after { display:none; }
+    #mq { height:48px; gap:6px; padding:0 6px 0 10px; } #mq b { font-size:11px; }
+    #go, #exit, #snd { font-size:8px; padding:9px 7px; }
+    #bez { padding:6px; margin:6px 4px 0; }
+    #attract h1 { font-size:22px; } #attract .sub { font-size:9px; margin-bottom:26px; } .bigbtn { min-width:230px; font-size:12px; }
+    #hud { height:42px; font-size:7px; gap:8px; padding:0 8px; } #hp i { width:16px; height:10px; } .stage { top:42px; padding:10px; }
+    #hud .sc { gap:4px; } #hud .sc button { font-size:8px; padding:6px 7px; } #hud .sc button span { display:none; }
+    #cap { left:6px; right:6px; bottom:6px; padding:8px 10px; gap:8px; } #cap img { width:36px; height:36px; } #cap .who { font-size:8px; margin-bottom:6px; } #cap .tx { font-size:14px; } .bname { font-size:11px; }
+    #panel { gap:8px; padding:10px 8px calc(12px + env(safe-area-inset-bottom)); margin:0 4px; }
+    .stick, .deco, .pspace { display:none; }
+    #dev button { height:50px; padding:0 9px; font-size:13px; } #dev .lb { display:none; }
+    #prev { height:50px; padding:0 10px; font-size:8px; gap:.6em; } #next { flex:1; min-width:0; }
+    .site { grid-template-columns:1fr; grid-template-rows:auto 1fr; gap:10px; }
+    .tree { flex-direction:row; flex-wrap:wrap; justify-content:center; gap:8px; } .tree .trunk, .tree .tb.kid::before { display:none; } .tree .tb.kid { margin-left:0; }
+    .tree .tb { font-size:8px; padding:6px 8px; } .tree .tb small { display:inline; margin:0 0 0 4px; } .tree .tot { width:100%; text-align:center; margin:0; }
+    .cgrid { grid-template-columns:repeat(2, 1fr); gap:8px; }
+    .path.big .lab { width:100%; text-align:center; margin:0; }
+    .path { display:grid; grid-template-columns:1fr 1fr; gap:14px; } .link { display:none; } .stg { width:auto; } .stg b { font-size:8px; }
+    .map { font-size:8px; } .map .node { padding:8px 9px; } .map .node.top { font-size:11px; } .map .row { gap:10px; }
+    .win5 h2 { font-size:18px; } .num { min-width:84px; padding:10px 8px; } .num b { font-size:18px; }
+  }
+  /* ===== KTK: графитовый автомат, салатовый, белый — как coretrade.ru ===== */
+  #cab { background:#1b201d; } #cab .side { background:#141815; } #cab .side::after { background:#9dff5a; box-shadow:0 0 10px rgba(157,255,90,.55); }
+  #mq { border-bottom-color:#9dff5a; } #mq b { color:#9dff5a; text-shadow:0 0 10px rgba(157,255,90,.45); }
+  #go { background:#9dff5a; box-shadow:0 3px 0 #2c4a14; } #go:hover { background:#b8ff85; }
+  #exit, #snd { color:#dfe8da; border-color:#3a4a3c; } #exit:hover, #snd:hover { border-color:#8fa392; }
+  #bez { background:#0c100d; }
+  #scr { background:#0a0e0c; color:#eef3ea; }
+  #attract h1 { color:#9dff5a; } #attract .sub, #attract .press { color:#8fa392; }
+  #face { position:absolute; left:50%; bottom:6px; translate:-50% 0; image-rendering:pixelated; }
+  .bigbtn.y { background:#9dff5a; } .bigbtn.y:hover { background:#b8ff85; }
+  .bigbtn.r { background:#eef3ea; } .bigbtn.r:hover { background:#fff; }
+  #hud .bn { color:#9dff5a; } #hp { display:none; }
+  #hud .sc button b { color:#9dff5a; } #hud .sc button.on { background:#9dff5a; border-color:#9dff5a; } #hud .sc button.on b { color:#07040f; }
+  .bname { color:#eef3ea; font-size:12px; line-height:1.6; } .bname b { color:#9dff5a; }
+  #boss { image-rendering:pixelated; display:block; }
+  .rw { position:relative; flex:none; }
+  .rw .tag { position:absolute; translate:-50% -100%; white-space:nowrap; font-size:15px; line-height:1; color:#07040f; background:#eef3ea; padding:5px 6px 4px; box-shadow:0 0 0 2px #07040f; opacity:0; transition:opacity .15s; pointer-events:none; }
+  .rw .tag::after { content:""; position:absolute; left:50%; bottom:-5px; translate:-50% 0; border:3px solid transparent; border-top-color:#eef3ea; }
+  .rw .tag.on { opacity:1; }
+  .how .tabs button, .tree .tb, .path.big .chips button { background:#eef3ea; }
+  .how .tabs button.on, .tree .tb.on { background:#9dff5a; color:#07040f; }
+  .tree .tb small { color:#4a7a2a; } .tree .tb.on small { color:#07040f; } .tree .trunk, .tree .tb.kid::before { background:#8fa392; }
+  .tree .tot { color:#8fa392; } .tree .tot b { color:#9dff5a; }
+  .bigv > img, .win, .stg img { box-shadow:0 0 0 3px #2a332c; }
+  .win5 h2 { color:#9dff5a; } .num { box-shadow:0 0 0 3px #9dff5a; } .num b { color:#eef3ea; }
+  .loot { border-color:#8fa392; } .loot i { color:#8fa392; } .loot b { color:#eef3ea; }
+  .win5 canvas.party { display:block; margin:0 auto 14px; image-rendering:pixelated; }
+  #cap { box-shadow:0 0 0 3px #2a332c, 0 0 0 6px #07040f; } #cap .who { color:#9dff5a; } #cap img { background:#141815; object-fit:contain; object-position:center; }
+  #panel { background:#1b201d; box-shadow:inset 0 4px 0 #07040f; }
+  .stick .ball { background:#9dff5a; box-shadow:inset -4px -4px 0 #5f9a34, inset 3px 3px 0 #d2ffaa, 0 0 0 3px #07040f; }
+  .deco i { background:#eef3ea; box-shadow:0 0 0 3px #07040f, inset -3px -3px 0 #a8b2a4; }
+  #prev { color:#eef3ea; border-color:#eef3ea; } #prev:hover { background:rgba(238,243,234,.08); }
+  #next { background:#9dff5a; }
+  #dev button { background:#2a332c; color:#dfe8da; } #dev button.on { background:#9dff5a; color:#07040f; }
+  #play { background:#9dff5a; } #hint { color:#8fa392; }
+  #hitfx { position:absolute; inset:0; z-index:12; display:none; align-items:center; justify-content:center; background:inherit; }
+  #hitfx.on { display:flex; } #hitfx canvas { image-rendering:pixelated; }
+
+  /* босс появляется один раз, выше; реплика клиента крупно и по центру снизу */
+  .s1st { justify-content:flex-start; padding-top:28px; }
+  #cap.mid { left:50%; right:auto; transform:translateX(-50%); width:min(760px, calc(100% - 48px)); bottom:22px; padding:18px 20px; gap:16px; }
+  #cap.mid img { width:96px; height:96px; } #cap.mid .tx { font-size:23px; }
+  #hp.hit i { animation:hpf .4s steps(2) 1; } @keyframes hpf { 50% { background:#fff; } }
+  @media (max-width:760px) { .s1st { padding-top:14px; } #cap.mid { width:calc(100% - 12px); bottom:6px; padding:12px; gap:10px; } #cap.mid img { width:48px; height:48px; } #cap.mid .tx { font-size:16px; } }
+
+  #cap.mid { transition:opacity .35s, translate .35s; }
+  #cap.mid.wait { opacity:0; translate:0 18px; }
+  #cap.mid .tx { font-size:20px; }
+  @media (max-width:760px) { #cap.mid .tx { font-size:15px; } }
+  #hud .bp { font-style:normal; } @media (max-width:760px){ #hud .bp { display:none; } }   /* на телефоне имя босса без «БОСС:», чтобы влезло */
+  #cap .tx { text-wrap:balance; white-space:pre-line; }   /* строки подписи ровные по длине */
+
+  #snd { padding-left:9px !important; padding-right:9px !important; } #snd .ic { width:1em; height:1em; } #snd.off { opacity:.6; }   /* квадрат той же высоты, что «ВЫЙТИ» */
+
+  /* шапка автомата ровно по ширине рамки экрана (как #bez и #panel) */
+  #mq { margin-left:14px; margin-right:14px; } @media (max-width:820px) { #mq { margin-left:4px; margin-right:4px; } }
+
+  /* финал: одна колонка шириной с три квадрата; цифры, предмет и кнопки одной ширины; отступы между блоками равные */
+  .win5 { display:flex; flex-direction:column; align-items:center; gap:20px; width:min(520px, 100%); max-width:none; margin:0 auto; }
+  .win5 > * { margin:0 !important; }
+  .win5 .nums { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; width:100%; }
+  .win5 .num { min-width:0; padding:18px 10px 16px; }
+  .win5 .num b { font-size:32px; margin-bottom:12px; } .win5 .num span { font-size:9px; }
+  .win5 .loot { display:flex; width:100%; box-sizing:border-box; justify-content:center; padding:12px 16px; }
+  .win5 .loot i { font-size:8px; } .win5 .loot b { font-size:13px; }
+  .win5 .btns { display:flex; gap:14px; width:100%; }   /* кнопки делят ширину поровну; если «В ЗАЛ» спрятана (телефон), «НА САЙТ» во всю ширину */
+  .win5 .btns .bigbtn { flex:1 1 0; box-sizing:border-box; min-width:0; font-size:13px; padding:17px 10px; white-space:nowrap; }
+  @media (max-width:760px) { .win5 { gap:14px; } .win5 .nums, .win5 .btns { gap:10px; } .win5 .num { padding:12px 6px 10px; } .win5 .num b { font-size:20px; margin-bottom:8px; } .win5 .num span { font-size:7px; }
+    .win5 .loot b { font-size:10px; } .win5 .btns .bigbtn { font-size:9px; padding:14px 6px; gap:.5em; } }
+
+  /* финал, вариант А: слева герой и заголовок, справа итог — цифры, предмет, кнопки одной ширины */
+  @media (min-width:1000px) {
+    .win5 { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 520px); column-gap:48px; align-items:center; width:min(1000px, 100%); }
+    .win5 .wl { display:flex; flex-direction:column; align-items:center; gap:20px; }
+    .win5 .wl h2 { text-wrap:balance; max-width:320px; line-height:1.35; }
+    .win5 .wr { display:flex; flex-direction:column; gap:20px; }
+  }
+  @media (max-width:999px) { .win5 .wl, .win5 .wr { display:contents; } }
+  .win5 .loot { justify-content:flex-start; gap:16px; padding:12px 18px; }   /* предмет по центру высоты рамки, подпись слева */
+  .win5 .loot > div { text-align:left; }
+  .win5 .wl > *, .win5 .wr > * { margin:0 !important; }
+
+  /* финал А, доводка: колонки шире и разведены к краям, правая часть крупнее; предмет ровно по центру рамки, подпись слева */
+  @media (min-width:1000px) {
+    .win5 { width:min(1180px, 100%); grid-template-columns:minmax(0, 1fr) minmax(0, 600px); column-gap:72px; }
+    .win5 .wr { gap:22px; }
+    .win5 .wl { translate:-40px 0; }   /* картинка победы с заголовком на 40 px левее */
+    .win5 .num { padding:24px 10px 20px; } .win5 .num b { font-size:40px; margin-bottom:14px; } .win5 .num span { font-size:10px; }
+    .win5 .loot { padding:16px 20px; min-height:84px; } .win5 .loot i { font-size:9px; } .win5 .loot b { font-size:15px; }
+    .win5 .btns .bigbtn { font-size:15px; padding:21px 12px; }
+  }
+  @media (min-width:1000px) { .win5 .loot { position:relative; } .win5 .loot > canvas, .win5 .loot > img { position:absolute; left:50%; top:50%; translate:-50% -50%; } }   /* на телефоне места мало — предмет остаётся слева от подписи */
+  @media (min-width:1000px) { .win5 .wl h2 { font-size:30px; } }
+  @media (min-width:1000px) { .win5 .wl h2 { max-width:100%; text-align:center; } }   /* «ИМЯ / ПОБЕЖДЁН!» — строки по центру под картинкой */
+  @media (max-width:760px) { #tohall { display:none; } }   /* на телефоне «В ЗАЛ» уже есть на пульте */
+  .win5 .tk { display:flex; width:100%; box-sizing:border-box; } .win5 .tkm { flex:1; }   /* купон во всю ширину — до края квадрата «3 экрана» */
+  .bigv.gw { background:#d6d6d6; }   /* поля вокруг узкого прототипа */
+  /* вёрстка: три устройства рядом, один блок сайта */
+  .bigv.devs { gap:18px; align-items:flex-end; }
+  .bigv.devs .dev { display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .bigv.devs .scrn { position:relative; overflow:hidden; background:#fff; box-shadow:0 0 0 3px #07040f, 0 0 0 5px #9dff5a; }
+  .bigv.devs iframe { position:absolute; left:0; top:0; border:0; transform-origin:0 0; pointer-events:none; }
+  .bigv.devs .dev span { font-size:8px; color:#9dff5a; white-space:nowrap; }
+  .how .tabs .sub button.on { color:#9dff5a; }   /* выбранный экран читается на тёмной кнопке */
+  #panel { padding-right:0; }   /* «Назад» и «Далее» прижаты к правому краю рамки экрана — как шапка; джойстик слева не трогаем */
+</style>
+<style id="skin">
+  /* ===== корпус как у автомата в комнате ===== */
+  #cab { background:#262a25; }
+  #cab .side { background:repeating-linear-gradient(90deg, #1c1f1b 0 4px, #30352f 4px 8px); box-shadow:inset 4px 0 0 #050705; }
+  #cab .side.r { box-shadow:inset -4px 0 0 #050705; }
+  #cab .side::after { display:none; }
+  #mq { height:66px; background:#0b0f0b; border-bottom:0; box-shadow:inset 0 0 0 4px #050705, inset 0 0 0 8px #a6ff3c, inset 0 0 0 10px #050705; padding:0 18px 0 24px; }
+  #mq b { color:#a6ff3c; text-shadow:0 0 10px rgba(166,255,60,.6); font-size:22px; letter-spacing:.08em; font-size:26px; }
+  #go { background:#a6ff3c; color:#050705; box-shadow:0 3px 0 #050705; } #go:hover { filter:brightness(1.1); }
+  #exit, #snd { color:#a6ff3c; border:3px solid #a6ff3c; opacity:1; } #exit:hover, #snd:hover { background:rgba(127,127,127,.15); }
+  #bez { margin:16px 14px 0; padding:12px; background:#0b0f0b; box-shadow:inset 0 0 0 3px #050705, inset 0 0 0 6px #a6ff3c; }
+  #scr { box-shadow:0 0 0 3px #050705; background-image:linear-gradient(#111811 1px, transparent 1px), linear-gradient(90deg, #111811 1px, transparent 1px); background-size:24px 24px; }
+  #panel { margin:0 14px; padding-top:24px; background:repeating-linear-gradient(90deg, #22261f 0 6px, #2c3129 6px 12px); box-shadow:inset 0 10px 0 #a6ff3c, inset 0 13px 0 #050705; }
+  .stick .base, .stick .rod { background:#050705; }
+  .stick .ball { background:#a6ff3c; box-shadow:inset -4px -4px 0 #5a9a14, inset 3px 3px 0 #dcffb0, 0 0 0 3px #050705; }
+  .deco i { background:#e8e04a; border-radius:50% / 40%; box-shadow:0 0 0 3px #050705, inset -3px -3px 0 #8a8418, inset 2px 2px 0 #fffab0; }
+  #prev { color:#e8ffd0; border-color:#e8ffd0; }
+  #next { background:#e8e04a; color:#07040f; box-shadow:0 5px 0 #050705, 0 0 0 3px #050705; } #next:hover { filter:brightness(1.08); }
+  #dev { box-shadow:0 0 0 3px #050705; }
+  /* заставка: сцена с экрана автомата на весь экран, название в рамке поверх */
+  #att { position:absolute; left:50%; bottom:0; translate:-50% 0; image-rendering:pixelated; z-index:0; }
+  #attract.scn #face { display:none; }
+  #attract.scn .t { left:50%; top:50%; right:auto; bottom:auto; translate:-50% -50%; width:min(440px, calc(100% - 32px)); box-sizing:border-box; padding:30px 26px 24px; z-index:2;
+    background:#0a0e0c; box-shadow:0 0 0 3px #a6ff3c, 0 0 0 6px #07040f, 0 0 0 100vmax rgba(8,6,18,.25); }
+  #attract.scn h1 { margin-bottom:10px; } #attract.scn .sub { margin-bottom:26px; } #attract.scn .btns { max-width:100%; }
+  #cab { background-image:repeating-linear-gradient(90deg, #1f231e 0 5px, #2b3029 5px 10px); }   /* рифлёный контейнер */
+  #cab .side { background:repeating-linear-gradient(135deg, #e8e04a 0 8px, #050705 8px 16px); }
+  /* фишки */
+  .bigv .feat { width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:#f8f8f9; box-shadow:0 0 0 3px #050705; }
+  .bigv .feat > img, .bigv .feat > video { max-width:94%; max-height:94%; display:block; }
+  @media (max-width:820px) {
+    #mq { height:54px; padding:0 8px 0 14px; } #mq b { font-size:13px; }
+    #bez { margin:10px 4px 0; padding:6px; box-shadow:inset 0 0 0 2px #050705, inset 0 0 0 4px #a6ff3c; }
+    #panel { margin:0 4px; padding-top:20px; }
+    #attract.scn .t { padding:22px 16px 18px; }
+  }
+  /* единый стиль KTK: графит и салатовый, без жёлто-чёрного; на пульте — то же, что на автомате в комнате: кнопки, руль, рычаг */
+  #cab .side { background:repeating-linear-gradient(90deg, #1c1f1b 0 4px, #30352f 4px 8px); }
+  #cab .side::after { display:block; background:#a6ff3c; box-shadow:0 0 10px rgba(166,255,60,.55); }
+  #next { background:#a6ff3c; color:#050705; }
+  .stick, .deco { display:none; }
+  .ktkc { display:flex; align-items:center; gap:18px; flex:none; padding:6px 12px; background:#151a14; box-shadow:0 0 0 3px #050705, inset 0 0 0 2px #3a4535, 0 5px 0 3px #050705; }
+  .ktkc .kb { display:grid; grid-template-columns:repeat(2, 20px); gap:6px; } .ktkc .rgt { display:flex; align-items:center; gap:14px; }
+  .ktkc .kb i { width:20px; height:14px; background:#3d5a1c; box-shadow:0 0 0 2px #050705; transition:background .08s steps(1); }
+  .ktkc .kb i.on { background:#a6ff3c; box-shadow:0 0 0 2px #050705; }
+  .wheel { position:relative; display:block; width:56px; height:56px; color:#3a4535; filter:drop-shadow(2px 0 0 #050705) drop-shadow(-2px 0 0 #050705) drop-shadow(0 2px 0 #050705) drop-shadow(0 -2px 0 #050705); transition:rotate .12s steps(3); }   /* руль как на автомате: графитовый, без подсветки */
+  .wheel::after { content:""; position:absolute; left:50%; top:50%; width:8px; height:8px; translate:-50% -50%; background:#a6ff3c; box-shadow:0 0 0 2px #050705; }
+  .wheel svg { display:block; width:100%; height:100%; }
+  .ktkc .lever { position:relative; width:18px; height:42px; } .ktkc .lever::before { content:""; position:absolute; left:2px; bottom:0; width:14px; height:6px; background:#050705; }
+  .ktkc .lever b { position:absolute; left:7px; bottom:4px; width:4px; height:26px; background:#3a4535; transform-origin:50% 100%; transition:rotate .1s steps(2); }
+  .ktkc .lever b::after { content:""; position:absolute; left:-5px; top:-10px; width:14px; height:14px; background:#a6ff3c; box-shadow:inset -3px -3px 0 #5a9a14, inset 2px 2px 0 #dcffb0, 0 0 0 2px #050705; }
+  @media (max-width:760px) { .ktkc { gap:6px; padding:4px 6px; } .ktkc .kb { display:none; } .ktkc .rgt { gap:0; } .ktkc .wheel { width:36px; height:36px; } .ktkc .wheel::after { width:6px; height:6px; } .ktkc .lever { height:34px; } .ktkc .lever b { height:20px; } }
+  /* руль — по центру свободного места пульта, как на автомате в комнате; слева блок кнопок и рычаг */
+  .pspace { display:flex; justify-content:center; align-items:center; min-width:0; } .ktkc .wheel { display:none; }
+  .pspace .wheel.big { width:72px; height:72px; margin-top:6px; } .pspace .wheel.big::after { width:10px; height:10px; }
+  @media (max-width:760px) { .ktkc .wheel { display:none; } .pspace { display:block; flex:none; width:0; height:0; margin:0; } #panel { padding-top:40px; } }   /* телефон: руль ×1 по центру над пультом, на рамке экрана */
+  /* объёмный руль: пиксельный рисунок 44×32 целым масштабом, наклонён к игроку и заезжает на рамку экрана */
+  .wheel { filter:none; width:auto; height:auto; rotate:none !important; } .wheel::after { display:none; }
+  .wheel img { display:block; width:54px; height:50px; image-rendering:pixelated; }
+  #panel { position:relative; z-index:4; }
+  .pspace .wheel.big { width:auto; height:auto; margin:-64px 0 0; filter:drop-shadow(0 6px 0 rgba(0,0,0,.45)); }
+  .pspace .wheel.big img { width:132px; height:96px; }
+  /* руль как на автомате в комнате: по центру экрана игры, наклонён к игроку, чуть заезжает на рамку (но не на текст);
+     если по центру тесно — меньше, а если и так тесно — в середину свободного места */
+  .pspace .wheel.big { position:absolute; margin:0; z-index:5; } .pspace .wheel.big .col { position:absolute; left:0; top:0; }   /* колонка стоит, обод крутится */
+  .pspace .wheel.big .rim { position:relative; transform-origin:49% 45%; }   /* крутится вокруг ступицы — крепление на месте */
+  @media (min-width:761px) and (max-width:1279px) { #dev .lb { display:none; } #dev button { padding:0 12px; } }   /* ПК/телефон значками — середина пульта свободна для руля */
+  @media (min-width:761px) and (max-width:1000px) { #next { flex:none; min-width:0; padding:0 24px; } .ktkc .kb:last-child { display:none; } }   /* планшет: «Газ» по тексту, середина под руль */
+</style>
+</head>
+<body>
+<div id="view"><div id="world"></div></div>
+<div id="vig"></div>
+<div id="hint">КЕЙС · KTK</div>
+<button id="play">ИГРАТЬ</button>
+<div id="beam"></div>
+
+<div id="cab" role="dialog" aria-label="Автомат KTK">
+  <div class="side"></div>
+  <div id="mq"><b>CORETRADE.RU</b><span class="sp"></span>
+    <button id="snd" type="button" aria-label="Выключить звук" title="Звук"><svg class="ic" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 2h2v3H0zM2 1h1v5H2zM3 0h1v7H3zM5 1h1v1H5zM6 2h1v3H6zM5 5h1v1H5z"/></svg></button><a id="go" href="https://coretrade.ru/" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h5v1H2zM6 1h1v4H6zM5 1h1v1H5zM4 2h1v1H4zM3 3h1v1H3zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z"/></svg><span>НА САЙТ</span></a><button id="exit"><svg class="ic" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h1v1H0zM1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 5h1v1H5zM6 6h1v1H6zM6 0h1v1H6zM5 1h1v1H5zM4 2h1v1H4zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z"/></svg><span>ВЫЙТИ</span></button></div>
+  <div class="side r"></div>
+  <div id="bez"><div id="scr">
+    <div id="hud"><span class="bn">РЕЙС KTK</span><span class="sc" id="sc"></span><span id="hp"><i></i><i></i><i></i></span></div>
+
+    <div class="scene" id="attract">
+      <div class="t">
+        <h1>KTK</h1>
+        <div class="sub">САЙТ ЛОГИСТИЧЕСКОЙ&nbsp;КОМПАНИИ&nbsp;·&nbsp;07</div>
+        <div class="btns">
+          <button class="bigbtn y" id="start"><svg class="ic" viewBox="0 0 5 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h1v9H0zM1 1h1v7H1zM2 2h1v5H2zM3 3h1v3H3zM4 4h1v1H4z"/></svg><span>ИГРАТЬ</span></button>
+          <a class="bigbtn r" id="go2" href="https://coretrade.ru/" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h5v1H2zM6 1h1v4H6zM5 1h1v1H5zM4 2h1v1H4zM3 3h1v1H3zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z"/></svg><span>ПЕРЕЙТИ НА САЙТ</span></a>
+        </div>
+        <div class="press blink">ИГРА ЗАЙМЁТ МИНУТУ</div>
+      </div>
+      <canvas id="face" width="80" height="80" class="px"></canvas>
+    </div>
+
+    <div class="scene" id="s1"><div class="stage s1st"><div class="rw" id="rw"><canvas id="boss" width="160" height="96"></canvas></div><div class="bname">ОТ&nbsp;ПОСТАВЩИКА <b>ДО&nbsp;СКЛАДА</b></div></div></div>
+    <div class="scene" id="s2"><div class="stage"><div class="path" id="path"></div></div></div>
+    <div class="scene" id="s3"><div class="stage" id="mapst"></div></div>
+    <div class="scene" id="s4"><div class="stage" id="pagest"></div></div>
+    <div class="scene" id="s5"><div class="stage" id="winst"></div><canvas id="burst"></canvas></div>
+    <div id="hitfx"><canvas width="160" height="112"></canvas></div>
+
+    <div id="cap"><img alt=""><div style="flex:1;min-width:0"><div class="who"></div><div class="tx"></div></div></div>
+  </div></div>
+  <div id="panel">
+    <div class="stick" aria-hidden="true"><div class="base"></div><div class="rod"><div class="ball"></div></div></div>
+    <div class="deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="ktkc" aria-hidden="true"><span class="kb"><i></i><i></i><i></i><i></i></span><span class="wheel"><img src="wheel.png?v=3" alt=""></span><span class="rgt"><span class="lever"><b></b></span><span class="kb"><i></i><i></i><i></i><i></i></span></span></div>
+    <div class="pspace"><span class="wheel big" aria-hidden="true"><img class="col" src="wheel-col.png?v=1" alt=""><img class="rim" src="wheel.png?v=3" alt=""></span></div>
+    <div id="dev" class="off" role="group" aria-label="Версия сайта"><button class="on" data-d="pc">🖥<span class="lb"> ПК</span></button><button data-d="ph">📱<span class="lb"> ТЕЛЕФОН</span></button></div>
+    <button id="prev"><svg class="ic" viewBox="0 0 5 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v9H4zM3 1h1v7H3zM2 2h1v5H2zM1 3h1v3H1zM0 4h1v1H0z"/></svg><span>НАЗАД</span></button><button id="next"><span>ИГРАТЬ</span><svg class="ic" viewBox="0 0 5 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h1v9H0zM1 1h1v7H1zM2 2h1v5H2zM3 3h1v3H3zM4 4h1v1H4z"/></svg></button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const IMG = "../img/", BC = "m/", SITE = "https://coretrade.ru";
+const nb = s => s.replace(/(^|[\s(«/·])([а-яёА-ЯЁa-zA-Z\d]{1,3})[ \t\n]+(?=\S)/g, "$1$2\u00a0").replace(/(^|[\s(«/·])([а-яёА-ЯЁa-zA-Z\d]{1,3})[ \t\n]+(?=\S)/g, "$1$2\u00a0").replace(/(^|[\s(«])(через|перед|после|около|между|чтобы|когда|если|либо|также|потому|ради|сквозь|вокруг|возле|кроме|вместо|Через|Перед|После|Чтобы|Когда|Если)[ \t\n]+(?=\S)/g, "$1$2\u00a0").replace(/[ \t\n]+—/g, "\u00a0—");
+// подписи кейса: столько же строк, сколько нужно по ширине, но строки ровные по длине и по возможности рвутся после запятой или точки
+const capCtx = document.createElement("canvas").getContext("2d");
+// задача клиента: переносим строки заново, когда окно встало на место и шрифт загрузился
+function reTask() { const c = document.getElementById("cap"); if (c && c.classList.contains("mid")) { const t = c.querySelector(".tx"); t.textContent = capLay(t, nb(TASK)); } }
+addEventListener("resize", reTask);
+function capLay(el, s) { const W = el.clientWidth - 2; if (!W || !s) return s; const cs = getComputedStyle(el); capCtx.font = cs.font;
+  const ls = parseFloat(cs.letterSpacing) || 0, mw = t => capCtx.measureText(t).width + ls * t.length;
+  s = s.replace(/\u00a0/g, " ").replace(/(^|[\s(«])(в|во|на|не|ни|до|от|по|за|из|изо|к|ко|с|со|о|об|обо|у|и|а|но|да|же|ли|бы|для|без|под|над|при|про|что|как|или|то|В|Во|На|Не|До|От|По|За|Из|К|С|О|У|И|А|Но|Для|Без|Под|При|Про|Что|Как)\s+(?=\S)/g, "$1$2\u00a0").replace(/(^|[\s(«])(в|во|на|не|до|от|по|за|из|к|с|со|о|об|у|и|а|но|для|без|под|при)\s+(?=\S)/g, "$1$2\u00a0").replace(/\s+—/g, "\u00a0—");   /* в подписи клеим к следующему слову только предлоги, союзы и частицы */
+  const w = s.split(/[ \n]+/).filter(Boolean), n = w.length, sp = mw(" "), ww = w.map(mw);
+  const lineW = (i, j) => { let x = 0; for (let k = i; k < j; k++) x += ww[k] + (k > i ? sp : 0); return x; };
+  let L = 1, x = 0; for (let k = 0; k < n; k++) { const a = x ? x + sp + ww[k] : ww[k]; if (a > W && x) { L++; x = ww[k]; } else x = a; }
+  if (L === 1) return w.join(" ");
+  const avg = lineW(0, n) / L, pen = k => /[.!?…]»?$/.test(w[k - 1]) ? -.3 : /[,;:»)]$/.test(w[k - 1]) ? 0 : k > 1 && /[.!?…:]»?$/.test(w[k - 2]) ? 1.5 : .6;   // конец предложения — лучшее место для переноса, запятая — хорошее, середина фразы — плохое
+  const best = Array.from({ length:n + 1 }, () => Array(L + 1).fill(Infinity)), from = Array.from({ length:n + 1 }, () => Array(L + 1).fill(-1)); best[0][0] = 0;
+  for (let l = 1; l <= L; l++) for (let j = 1; j <= n; j++) for (let i = j - 1; i >= 0; i--) { const lw = lineW(i, j); if (lw > W) break; if (best[i][l - 1] === Infinity) continue;
+    const d = (lw - avg) / avg * (j === n && lw < avg ? .5 : 1), c = best[i][l - 1] + d * d * 20 + (j < n ? pen(j) : 0);   /* последняя строка может быть чуть короче */ if (c < best[j][l]) { best[j][l] = c; from[j][l] = i; } }
+  if (best[n][L] === Infinity) return w.join(" ");
+  const out = []; for (let j = n, l = L; l > 0; l--) { const i = from[j][l]; out.unshift(w.slice(i, j).join(" ")); j = i; } return out.join("\n"); }
+
+// ================= СОДЕРЖАНИЕ (тексты — черновик) =================
+const CLIENT = { who:"KTK · КЛИЕНТ", face:"client.png?v=1" };   // пиксельный портрет клиента по фото
+const ME = { who:"МИХАИЛ · ДИЗАЙНЕР", face:IMG + "hero-face.png" };
+const TASK = "Найти поставщика, договориться, оплатить, привезти, растаможить — на каждом шаге яма. Мы объезжаем все. Нужен сайт про это.";
+const LIVE = {};
+const PAGES = [
+  { key:"main", url:"/", pc:"p_d_main.webp", ph:"p_m_main.webp", tx:"Лендинг: ВЭД под ключ, что входит в поставку, карта географии, кейсы клиентов, 6 шагов поставки и форма расчёта." } ];
+const NUMS = [["1", "СТРАНИЦА"], ["13", "БЛОКОВ"], ["3", "ЭКРАНА"]];
+const REVIEW = "Раньше мы объясняли, чем занимаемся, полчаса. Теперь отправляем ссылку, и клиент приходит уже с объёмом груза.";
+const HOW = [
+  { n:"ПРОТОТИП", grey:true, tx:"Сначала прототип: схема страницы на серых блоках с настоящими текстами. На нём утвердили с клиентом структуру и смысл: ВЭД под ключ, география, кейсы, шаги поставки. Дизайн начали только после этого." },
+  { n:"ДИЗАЙН", shot:"c_1.webp", tx:"Потом дизайн: белый фон, салатовые акценты и 3D-контейнеры. Строго, как в хорошей логистике." },
+  { n:"ВЁРСТКА", devs:true, subs:["1 ЭКРАН", "2 ЭКРАН"], tx:"Каждый блок собран отдельно под компьютер, планшет и телефон. Переключай экраны 1 и 2 — один и тот же блок сразу на трёх устройствах." } ];
+const SITE_TX = "Сайт — одна страница из 13 блоков: от первого экрана до формы расчёта.";
+const LOOT = "САЛАТОВЫЙ КОНТЕЙНЕР";
+const COUPON = { id:"ktk", off:"−10%", tx:"на&nbsp;первую поставку KTK", code:"АРКАДА", site:"coretrade.ru" };   // скидка от клиента: копится в инвентаре игрока
+function saveCoupon() { try { const k = "arcade.coupons", c = JSON.parse(localStorage.getItem(k) || "{}"); c[COUPON.id] = { off:COUPON.off, code:COUPON.code, site:COUPON.site, t:Date.now() }; localStorage.setItem(k, JSON.stringify(c)); } catch (e) {} }
+function tearCoupon() { const t = $("tk"); if (t.classList.contains("torn")) return; t.classList.add("torn");   // корешок отлетает, под ним код
+  tone(1200, 0, .03, "sawtooth", .04); tone(988, .08, .06); tone(1318, .15, .08); $("cpc").textContent = COUPON.code; saveCoupon();
+  const done = () => { $("cpok").textContent = "КОД СКОПИРОВАН · КУПОН В ИНВЕНТАРЕ"; $("cpok").classList.add("on"); };
+  if (navigator.clipboard) navigator.clipboard.writeText(COUPON.code).then(done, done); else done(); }
+
+// ================= комната и зум (как в прошлых прототипах) =================
+const W = 1783, H = 882, SCR = [765, 311, 250, 221], SC = [SCR[0] + SCR[2] / 2, SCR[1] + SCR[3] / 2];
+const world = $("world");
+const im = (src, css, p = world) => { const e = new Image(); e.src = src; e.className = "px"; e.style.cssText = "position:absolute;" + css; p.append(e); return e; };
+im(IMG + "room-ktk.webp", `left:0;top:0;width:${W}px;height:${H}px`);
+let ac = null;
+const tone = (f, at, dur, type = "square", vol = .07, to) => { if (MUTE) return; try { ac ||= new AudioContext(); } catch (e) { return; }
+  const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(vol * .6, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur); };
+// звук: кнопка слева от «НА САЙТ», выбор запоминается для всех автоматов
+let MUTE = (() => { try { return localStorage.getItem("arcade-mute") === "1"; } catch (e) { return false; } })();
+function sndSync() { const b = document.getElementById("snd"); if (!b) return; b.querySelector("path").setAttribute("d", MUTE ? "M0 2h2v3H0zM2 1h1v5H2zM3 0h1v7H3zM4 2h1v1H4zM6 2h1v1H6zM5 3h1v1H5zM4 4h1v1H4zM6 4h1v1H6z" : "M0 2h2v3H0zM2 1h1v5H2zM3 0h1v7H3zM5 1h1v1H5zM6 2h1v3H6zM5 5h1v1H5z");
+  b.setAttribute("aria-label", MUTE ? "Включить звук" : "Выключить звук"); b.setAttribute("aria-pressed", MUTE ? "true" : "false"); b.classList.toggle("off", MUTE); }
+document.getElementById("snd")?.addEventListener("click", () => { MUTE = !MUTE; try { localStorage.setItem("arcade-mute", MUTE ? "1" : "0"); } catch (e) {}
+  if (typeof ac !== "undefined" && ac) MUTE ? ac.suspend() : ac.resume(); sndSync(); if (!MUTE) tone(660, 0, .06); if (parent !== window) parent.postMessage({ arcadeSound:!MUTE }, "*"); });
+addEventListener("message", e => { if (!e.data || typeof e.data.arcadeSound !== "boolean") return; MUTE = !e.data.arcadeSound;   // зал сообщил, включён ли звук
+  try { localStorage.setItem("arcade-mute", MUTE ? "1" : "0"); } catch (x) {} if (typeof ac !== "undefined" && ac) MUTE ? ac.suspend() : ac.resume(); sndSync(); });
+sndSync();
+// шапка автомата: длинное название сайта уменьшается по пикселю, пока все кнопки не влезут
+(() => { const m = document.getElementById("mq"), b = m && m.querySelector("b"); if (!b || !window.ResizeObserver) return; let busy = false; const FULL = b.textContent, SHORT = (document.title.split(" — ")[0] || FULL).trim();
+  const fit = () => { if (busy || !m.clientWidth) return; busy = true; b.style.fontSize = ""; m.style.gap = ""; b.textContent = FULL;
+    if (m.scrollWidth > m.clientWidth + 1) b.textContent = SHORT;   /* не влезает — вместо домена короткое имя бренда */
+    let fs = parseFloat(getComputedStyle(b).fontSize);
+    while (m.scrollWidth > m.clientWidth + 1 && fs > 7) b.style.fontSize = --fs + "px"; if (m.scrollWidth > m.clientWidth + 1) m.style.gap = "3px"; requestAnimationFrame(() => busy = false); };
+  new ResizeObserver(fit).observe(m); })();
+
+let vw, vh, k0, x0, state = "room";
+function base() { vw = innerWidth; vh = innerHeight; k0 = vh / H; x0 = vw / 2 - 890 * k0; }
+function cam(k, fx, fy) { world.style.transform = `translate(${Math.round(fx - SC[0] * k)}px,${Math.round(fy - SC[1] * k)}px) scale(${k})`; }
+function rest() { base(); cam(k0, x0 + SC[0] * k0, SC[1] * k0); }
+rest(); addEventListener("resize", () => { if (state === "room") rest(); else base(); });
+// встроенный режим: кейс открыт поверх сайта, комнату и приближение рисует сам сайт
+const EMBED = /[?&]embed/.test(location.search);
+if (EMBED) { ["view", "play", "hint", "vig"].forEach(id => $(id).style.display = "none");
+  document.documentElement.style.background = document.body.style.background = "transparent"; state = "busy";
+  addEventListener("message", e => { if (e.data === "moov-start" && state === "busy") beamIn(); });
+  parent.postMessage("moov-ready", "*"); }
+// режим «без игры»: кейс открывается сразу, без комнаты; «Выйти» возвращает к списку работ
+const SOLO = /[?&]solo/.test(location.search);
+if (SOLO) { ["view", "play", "hint", "vig"].forEach(id => $(id).style.display = "none"); state = "busy";
+  // логотип аркады: всегда ведёт на главную
+  const home = document.createElement("a"); home.href = "../"; home.className = "home"; home.setAttribute("aria-label", "Михаил Тимофеев, на главную"); home.textContent = "P1";
+  home.style.cssText = "flex:none;width:30px;height:30px;display:grid;place-items:center;border:2px solid #5ae6ff;color:#5ae6ff;font-size:9px;line-height:1;padding-left:1px;text-decoration:none;box-shadow:0 0 0 2px #07040f,0 0 0 4px rgba(90,230,255,.18)";
+  $("mq").prepend(home);
+  addEventListener("load", () => setTimeout(beamIn, 150)); }
+function steps() { const kEnd = Math.max(vw / (SCR[2] * .82), vh / (SCR[3] * .8)), out = [];
+  for (let i = 1; i <= 6; i++) { let k = k0 * Math.pow(kEnd / k0, i / 6); if (k >= 2) k = Math.round(k); out.push(k); } return out; }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function zoomIn() {
+  if (state !== "room") return; state = "busy";
+  $("play").style.display = "none"; $("hint").style.display = "none";
+  tone(660, 0, .08); tone(990, .08, .12); await sleep(250);
+  const ks = steps(), sx = x0 + SC[0] * k0, sy = SC[1] * k0;
+  for (let i = 0; i < ks.length; i++) { const a = (i + 1) / ks.length;
+    cam(ks[i], sx + (vw / 2 - sx) * a, sy + (vh / 2 - sy) * a); $("vig").style.opacity = Math.min(1, a * 1.3).toFixed(2);
+    tone(220 * Math.pow(1.19, i), 0, .07, "square", .05); await sleep(110); }
+  await sleep(150); beamIn();
+}
+async function beamIn() {
+  const beam = $("beam"); beam.style.display = "block"; beam.style.transition = "none"; beam.style.width = "0"; beam.style.height = "2px"; beam.style.opacity = 1;
+  tone(1200, 0, .25, "sine", .05, 3000);
+  await sleep(30); beam.style.transition = "width .18s steps(6)"; beam.style.width = "100%";
+  await sleep(200); beam.style.transition = "height .18s steps(5)"; beam.style.height = "100%";
+  await sleep(200); $("cab").classList.add("on"); beam.style.transition = "opacity .2s steps(3)"; beam.style.opacity = 0;
+  await sleep(220); beam.style.display = "none";
+  state = "inside"; showAttract();
+}
+async function zoomOut() {
+  if (state !== "inside") return; state = "busy"; stopRoll();
+  const beam = $("beam"); beam.style.display = "block"; beam.style.transition = "none"; beam.style.width = "100%"; beam.style.height = "100%"; beam.style.opacity = 1;
+  tone(2400, 0, .3, "sine", .05, 300);
+  await sleep(30); $("cab").classList.remove("on"); beam.style.transition = "height .15s steps(5)"; beam.style.height = "2px";
+  await sleep(170); beam.style.transition = "width .15s steps(6)"; beam.style.width = "4px";
+  await sleep(200); beam.style.display = "none";
+  if (EMBED) { state = "gone"; parent.postMessage("moov-exit", "*"); return; }
+  if (SOLO) { state = "gone"; location.href = "../works/"; return; }
+  const ks = steps().reverse(), sx = x0 + SC[0] * k0, sy = SC[1] * k0; ks.push(k0);
+  for (let i = 0; i < ks.length; i++) { const a = 1 - (i + 1) / ks.length;
+    cam(ks[i], sx + (vw / 2 - sx) * a, sy + (vh / 2 - sy) * a); $("vig").style.opacity = Math.min(1, a * 1.3).toFixed(2);
+    tone(220 * Math.pow(1.19, ks.length - i), 0, .07, "square", .05); await sleep(90); }
+  $("play").style.display = ""; $("hint").style.display = ""; state = "room";
+}
+
+// ================= автомат: стартовый экран, игра =================
+const ICP = '<svg class="ic" viewBox="0 0 5 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h1v9H0zM1 1h1v7H1zM2 2h1v5H2zM3 3h1v3H3zM4 4h1v1H4z"/></svg>';
+const lab = (t, ic) => `<span>${t}</span>${ic === false ? "" : ICP}`;
+let sc = -1, pi = 0, si = 0, lastTx = "", concT = null, dev = "pc", typer = null, rafs = [], seenFace = false;
+const SCN = ["s1", "s2", "s3", "s5"], NAMES = ["ЗАДАЧА", "КАК ДЕЛАЛИ", "САЙТ", "ФИНИШ"];
+function typeWord(pg, o) {   // печатающееся слово, как на mooveventhouse.com: 100 мс на букву, пауза 1 с, стирание 50 мс на букву
+  const e = document.createElement("div"); e.className = "tp"; const tx = document.createElement("span"), cur = document.createElement("b"); cur.textContent = "|"; e.append(tx); if (!o.text) e.append(cur);
+  e.style.cssText = `top:${o.y}%;${o.r != null ? "right:" + o.r + "%" : "left:" + o.x + "%"};font-size:${o.fs}cqw;letter-spacing:${o.ls}cqw`; pg.append(e);
+  if (o.text) { tx.textContent = o.text; return; }   // неподвижное «MOOV» в том же наложении
+  const steps = []; o.words.forEach(w => { for (let i = 1; i <= w.length; i++) steps.push([w.slice(0, i), 100]); steps[steps.length - 1][1] = 1000;
+    for (let i = w.length - 1; i >= 0; i--) steps.push([w.slice(0, i), 50]); steps[steps.length - 1][1] = 100; });
+  const total = steps.reduce((a, s) => a + s[1], 0); let t0 = 0, last = null;
+  if (reduce) { tx.textContent = o.words[2]; return; }
+  loopRaf(t => { if (!t0) t0 = t; let a = (t - t0) % total, i = 0; while (a >= steps[i][1]) { a -= steps[i][1]; i++; } if (steps[i][0] !== last) { last = steps[i][0]; tx.textContent = last; } }); }
+const stopAnims = () => { rafs.forEach(cancelAnimationFrame); rafs = []; };
+const loopRaf = fn => { const tick = t => { fn(t); rafs.push(requestAnimationFrame(tick)); }; rafs.push(requestAnimationFrame(tick)); };
+const stick = d => { const r = document.querySelector(".stick .rod"); r.style.rotate = d * 18 + "deg"; setTimeout(() => r.style.rotate = "0deg", 140); };
+function say(by, text) {
+  const cap = $("cap"); cap.classList.add("on");
+  cap.querySelector("img").src = by.face; cap.querySelector(".who").textContent = by.who;
+  lastTx = text; const tx = cap.querySelector(".tx"), full = capLay(tx, nb(text)); let k = 0; clearInterval(typer);
+  // печать по буквам: ненапечатанный хвост невидим, но уже занимает место — строки сразу стоят ровно и не прыгают
+  const draw = n => { tx.textContent = full.slice(0, n); if (n < full.length) { const h = document.createElement("span"); h.style.visibility = "hidden"; h.textContent = full.slice(n); tx.append(h); } }; draw(0);
+  typer = setInterval(() => { k += 2; draw(k); if (k % 6 === 0) tone(620, 0, .02, "square", .02); if (k >= full.length) { clearInterval(typer); typer = null; } }, 16);
+  requestAnimationFrame(() => { if (!cap.classList.contains("mid")) document.documentElement.style.setProperty("--caph", cap.offsetHeight + 24 + "px"); });
+}
+function showScene(id) { document.querySelectorAll(".scene").forEach(e => e.classList.toggle("on", e.id === id)); }
+
+// ---- гонка KTK: грузовик едет по ночному шоссе и сам объезжает препятствия ВЭД ----
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const LIME = "#9dff5a";
+// препятствия 11×9: у каждого своя табличка — шаги из реплики клиента
+const OB = [
+  { tag:"ПОСТАВЩИК-ОДНОДНЕВКА", c:{ B:"#c8925a", b:"#8a5a2e", T:"#ecdcaa", F:"#3a2a1a", o:"#120c08" }, px:[
+    "...........", ".ooooooooo.", ".oBBBTBBBo.", ".oBFBTBBBo.", ".oBFFTFBBo.", ".oBFFTFFBo.", ".oBBBTBBBo.", ".obbbbbbbo.", ".ooooooooo."] },
+  { tag:"ЯЗЫКОВОЙ БАРЬЕР", c:{ R:"#ff3c4c", W:"#f2f2ee", P:"#5a6064", o:"#120c10" }, px:[
+    "...........", "...........", "ooooooooooo", "oRRWWRRWWRo", "oRRWWRRWWRo", "ooooooooooo", ".oP.....Po.", ".oP.....Po.", ".oo.....oo."] },
+  { tag:"ЗАВИСШИЙ ПЛАТЁЖ", c:{ K:"#050607", k:"#3a3e42", Y:"#ffe36e", y:"#c89a2a", o:"#0e1012" }, px:[
+    "...........", "....oYo....", "....YyY....", "....oYo....", "..kkkkkkk..", ".kKKKKKKKk.", "kKKKKKKKKKk", ".kKKKKKKKk.", "..kkkkkkk.."] },
+  { tag:"ПЕРЕГРУЖЕННЫЙ МАРШРУТ", c:{ O:"#ff8a2a", W:"#f2f2ee", D:"#2a2e30", o:"#140a04" }, px:[
+    "..o.....o..", "..O.....O..", ".oOo...oOo.", ".WWW...WWW.", ".OOO...OOO.", "oOOOo.oOOOo", "oWWWo.oWWWo", "ooooo.ooooo", "DDDDDDDDDDD"] },
+  { tag:"НЕТ СЕРТИФИКАТА", c:{ G:"#6a7a70", g:"#4a5650", D:"#1e2624", R:"#ff3c4c", P:"#f0ece0", o:"#0c100e" }, px:[
+    "..ooooooo..", ".oDDDDDDDo.", "ooooooooooo", ".oGGGGGGGo.", ".oGPPPPPGo.", ".oGPRRRPGo.", ".oGPPPPPGo.", ".oggggggGo.", ".ooooooooo."] } ];
+function sprMap(g, rows, cmap, x, y, m) { rows.forEach((r, j) => [...r].forEach((v, i) => { const c = cmap[v]; if (c) { g.fillStyle = c; g.fillRect(x + i * m, y + j * m, m, m); } })); }
+function truckRear(g, x, y) {   // грузовик сзади 26×20, как на автомате: серый контейнер с салатовой полосой
+  const R = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
+  R(0, 0, 26, 17, "#0e1214"); R(1, 1, 24, 15, "#4a5358"); R(1, 1, 24, 1, "#76828a");
+  for (let i = 3; i < 25; i += 4) if (i < 10 || i > 16) R(i, 2, 1, 13, "#3a4246");
+  R(11, 1, 1, 15, "#0e1214"); R(14, 1, 1, 15, "#0e1214"); R(12, 1, 2, 15, LIME);
+  R(9, 7, 1, 3, "#b8c2c8"); R(16, 7, 1, 3, "#b8c2c8");
+  R(0, 16, 26, 2, "#1a1e20"); R(1, 15, 3, 2, "#ff3030"); R(22, 15, 3, 2, "#ff3030");
+  R(2, 18, 5, 2, "#050607"); R(19, 18, 5, 2, "#050607"); }
+function raceScene(cv, o = {}) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, HZ = Math.round(H * .36), VX = W / 2, small = W < 120;
+  const half = t => 2 + t * W * .5, laneX = (l, t) => VX + (l - 1) * half(t) * 2 / 3;
+  const stars = Array.from({ length:Math.round(W / 6) }, (_, i) => [(i * 37) % W, (i * 23) % (HZ - 6)]);
+  let ph = 0, last = 0, obs = [], nxt = .6, kind = 0, lane = 1, tx = laneX(1, 1), boostT = 0, lines = [];
+  const tags = o.tags;
+  const spawn = () => { const free = [0, 1, 2].filter(l => !obs.some(b => b.lane === l && b.s < .35));
+    const l = free.includes(lane) && Math.random() < .6 ? lane : free[Math.floor(Math.random() * free.length)]; if (l == null) return;   // чаще прямо по курсу — грузовик объезжает, руль крутится
+    const b = { lane:l, s:0, k:kind }; kind = (kind + 1) % OB.length;
+    if (tags) { b.el = document.createElement("div"); b.el.className = "tag"; b.el.textContent = OB[b.k].tag; tags.append(b.el); }
+    obs.push(b); };
+  const frame = t => {
+    const dt = last ? Math.min(.05, (t - last) / 1000) : 0; last = t;
+    if (o.calm && !o.t0) o.t0 = t;
+    const sp = (reduce ? .5 : 1) * (t < boostT ? 2.6 : 1) * (o.calm ? Math.max(0, 1 - (t - o.t0) / 1600) : 1);   // calm — финиш: без препятствий, тормозим
+    ph += dt * sp * 1.6; nxt -= dt * sp; if (nxt <= 0 && !o.calm && !o.free) { spawn(); nxt = 2.1 + Math.random() * .6; }
+    obs.forEach(b => b.s += dt * sp * .3);
+    obs = obs.filter(b => { if (b.s > 1.12) { b.el && b.el.remove(); return false; } return true; });
+    // руль: если впереди на полосе препятствие — уходим на свободную
+    const near = obs.filter(b => b.s > .3 && b.s < 1.05);
+    if (near.some(b => b.lane === lane)) { const ok = [0, 1, 2].filter(l => !near.some(b => b.lane === l)).sort((p, q) => Math.abs(p - lane) - Math.abs(q - lane)); if (ok.length) lane = ok[0]; }
+    const want = laneX(lane, 1); tx += Math.sign(want - tx) * Math.min(Math.abs(want - tx), dt * W * (t < boostT ? 1.6 : .7));
+    if (tags) window.ktkSteer = Math.max(-1, Math.min(1, (want - tx) / (W * .1)));
+    // небо, звёзды, горизонт: слева пагоды, справа город
+    g.fillStyle = "#0a0e12"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#8a948c"; stars.forEach(([x, y]) => g.fillRect(x, y, 1, 1));
+    g.fillStyle = "#1a2026";
+    [[.06, 7], [.16, 10], [.26, 6]].forEach(([f, h]) => { const x = Math.round(W * f); g.fillRect(x - 3, HZ - h, 7, h); g.fillRect(x - 5, HZ - h + 2, 11, 1); g.fillRect(x - 4, HZ - Math.round(h / 2), 9, 1); g.fillRect(x, HZ - h - 2, 1, 2); });
+    [[.66, 9, 5], [.73, 14, 4], [.8, 7, 6], [.87, 12, 4], [.94, 8, 5]].forEach(([f, h, w]) => g.fillRect(Math.round(W * f), HZ - h, w, h));
+    g.fillStyle = "#4a7a2a"; [[.73, 10], [.73, 6], [.87, 8], [.67, 5]].forEach(([f, h]) => g.fillRect(Math.round(W * f) + 1, HZ - h, 1, 1));
+    g.fillStyle = "#0f1410"; g.fillRect(0, HZ, W, H - HZ);
+    // дорога строками: асфальт, салатовые края, бегущая разметка
+    for (let y = HZ; y < H; y++) { const tt = (y - HZ) / (H - HZ), h = half(tt), x0 = Math.round(VX - h), x1 = Math.round(VX + h), z = 1 / (tt + .08);
+      g.fillStyle = "#22272b"; g.fillRect(x0, y, x1 - x0, 1);
+      const ew = tt > .6 ? 2 : 1; g.fillStyle = LIME; g.fillRect(x0, y, ew, 1); g.fillRect(x1 - ew, y, ew, 1);
+      if (Math.floor(z * 1.3 - ph * 2) % 2 === 0) { g.fillStyle = "#5f9a34"; [-1, 1].forEach(s => g.fillRect(Math.round(VX + s * h / 3), y, ew, 1)); } }
+    // столбы с огнями вдоль обочин
+    for (let k = 0; k < 4; k++) { const s = (ph * .25 + k / 4) % 1, tt = s * s, y = Math.round(HZ + tt * (H - HZ)), hg = Math.round(2 + tt * H * .4), w = Math.max(1, Math.round(tt * 3));
+      [-1, 1].forEach(sd => { const x = Math.round(VX + sd * (half(tt) + 3 + tt * 6)); g.fillStyle = "#2b3a22"; g.fillRect(x, y - hg, w, hg); g.fillStyle = "#c8ff5a"; g.fillRect(x - w, y - hg - w, w * 3, w); }); }
+    // полосы скорости, пока жмём ГАЗ
+    if (t < boostT) { if (Math.random() < .8) lines.push({ x:Math.random() < .5 ? Math.random() * W * .2 : W - Math.random() * W * .2, y:HZ + Math.random() * (H - HZ) * .5, v:H * (2 + Math.random()) });
+      g.fillStyle = "#c8ff9a"; lines.forEach(l => { l.y += l.v * dt; g.fillRect(Math.round(l.x), Math.round(l.y), 1, Math.round(H * .08)); }); lines = lines.filter(l => l.y < H); } else lines = [];
+    // препятствия: целый масштаб пикселя, ближе — крупнее
+    obs.slice().sort((p, q) => p.s - q.s).forEach(b => { const tt = Math.min(1, b.s * b.s), y = HZ + tt * (H - HZ), m = Math.max(1, Math.round(tt * (small ? 2 : 3.4)));
+      const x = Math.round(laneX(b.lane, tt) - 5.5 * m), yy = Math.round(y - 9 * m);
+      if (b.s < 1.1) sprMap(g, OB[b.k].px, OB[b.k].c, x, yy, m);
+      if (b.el) { const k = cv.clientWidth / W, on = b.s > .12 && tt < .9; b.el.classList.toggle("on", on);
+        if (!b.el.dataset.p) { b.el.dataset.p = 1; const hw = b.el.offsetWidth / 2 + 4, cw = cv.clientWidth;
+          const used = obs.filter(o => o !== b && o.el && o.el.dataset.p).map(o => +o.el.dataset.lv), th = b.el.offsetHeight + 8;
+          let lv = 0; while (used.includes(lv)) lv++; b.el.dataset.lv = lv;   // каждая табличка на своём уровне — не наезжают друг на друга
+          b.el.style.left = Math.round(Math.max(hw, Math.min(cw - hw, laneX(b.lane, .55) * k))) + "px"; b.el.style.top = Math.round(Math.max(th, HZ * k * .62 + lv * th)) + "px"; } } });
+    if (o.under) o.under(g, t, { HZ, VX, half });
+    truckRear(g, Math.round(tx - 13), H - 22 - ((t >> 7) % 6 === 0 ? 1 : 0));
+  };
+  if (o.own) { const loop = t => { requestAnimationFrame(loop); frame(t); }; requestAnimationFrame(loop); } else loopRaf(frame);
+  return { boost:() => { boostT = performance.now() + 520; } };
+}
+// финиш: грузовик тормозит и останавливается у клетчатой линии, по краям дороги машут финишные флаги
+function raceWin(cv) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height; let t0 = 0;
+  const flag = (x, y, m, t, dir) => {   // древко и клетчатый флаг 4×3 клетки, полотно колышется
+    g.fillStyle = "#8a948c"; g.fillRect(x, y, m, 9 * m);
+    const wv = (t >> 8) % 2;
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { g.fillStyle = (r + c) % 2 ? "#0e1214" : "#eef3ea";
+      g.fillRect(x + dir * (m + c * m) - (dir < 0 ? m : 0), y + r * m + (c % 2 ? wv : 0) * (m > 1 ? 1 : 0), m, m); } };
+  const sc = raceScene(cv, { calm:true, under:(g2, t, { HZ, VX, half }) => {
+    if (!t0) t0 = t; const a = Math.min(1, (t - t0) / 1600), e = 1 - (1 - a) * (1 - a);
+    const tt = .04 + e * .5, y = Math.round(HZ + tt * (H - HZ)), h = half(tt), m = Math.max(1, Math.round(tt * 4));
+    const x0 = Math.round(VX - h), x1 = Math.round(VX + h);
+    for (let r = 0; r < 2; r++) for (let x = x0, c = 0; x < x1; x += m, c++) { g.fillStyle = (r + c) % 2 ? "#0e1214" : "#eef3ea"; g.fillRect(x, y + r * m, Math.min(m, x1 - x), m); }
+    const fm = Math.max(1, Math.round(tt * 3));
+    flag(x0 - 2 * fm, y - 9 * fm + 2 * m, fm, t, -1); flag(x1 + fm, y - 9 * fm + 2 * m, fm, t, 1); } });
+  return sc; }
+function fitFace() { const s = $("scr"); const k = Math.max(1, Math.floor(Math.min(s.clientWidth / 1.2 / 80, s.clientHeight * .64 / 80))); const f = $("face"); f.style.width = f.style.height = 80 * k + "px"; $("attract").style.setProperty("--fh", 80 * k + 12 + "px"); }
+let attractOn = false, mx = null, my = 0;
+
+function showAttract() {
+  stopAnims(); sc = -1; showScene("attract"); $("hud").classList.remove("on"); $("cap").classList.remove("on");
+  $("dev").classList.add("off"); $("next").innerHTML = lab("ИГРАТЬ"); $("prev").disabled = true; $("go").href = SITE + "/";
+  requestAnimationFrame(fitFace);
+  if (!attractOn) { attractOn = true; raceScene($("face"), { own:true, free:true }); }
+  $("start").focus({ preventScroll:true });
+}
+
+function fitRoad() { const cv = $("boss"), st = $("rw").parentElement, cap = $("cap");   // дорога крупно: всё место над окном реплики
+  fitPix(cv, st.clientWidth * .94, st.clientHeight - 56); }
+function fitPix(cv, maxW, maxH) { const k = Math.max(2, Math.floor(Math.min(maxW / cv.width, maxH / cv.height))); cv.style.width = cv.width * k + "px"; cv.style.height = cv.height * k + "px"; }
+
+// ---- страница сама прокручивается, колесо или палец — листаешь сам ----
+function scroller(vp, img) {
+  const sb = document.createElement("div"); sb.className = "sb"; vp.append(sb);
+  let y = 0, last = 0, hold = performance.now() + 900; vp.dataset.t0 = performance.now(); vp.dataset.end = "";
+  const max = () => Math.max(0, img.offsetHeight - vp.clientHeight);
+  const set = () => { const m = max(); y = Math.max(0, Math.min(m, y)); img.style.transform = `translateY(${-Math.round(y)}px)`;
+    const h = vp.clientHeight, sh = Math.max(20, h * h / (img.offsetHeight || 1)); sb.style.height = sh + "px"; sb.style.top = 3 + (m ? y / m : 0) * (h - 6 - sh) + "px"; };
+  vp.addEventListener("wheel", e => { e.preventDefault(); e.stopPropagation(); y += e.deltaY; hold = performance.now() + 3000; set(); }, { passive:false });
+  let dy = null, sy = 0;
+  vp.addEventListener("pointerdown", e => { e.stopPropagation(); dy = e.clientY; sy = y; hold = 1e12; vp.setPointerCapture(e.pointerId); });
+  vp.addEventListener("pointermove", e => { if (dy !== null) { y = sy + (dy - e.clientY) * 1.4; set(); } });
+  vp.addEventListener("pointerup", e => { e.stopPropagation(); dy = null; hold = performance.now() + 3000; });
+  vp.addEventListener("click", e => e.stopPropagation());
+  let lastT = 0; loopRaf(t => { const dt = lastT ? Math.min(.05, (t - lastT) / 1000) : 0; lastT = t;
+    if (t > hold) { y += 90 * dt; if (y >= max()) { vp.dataset.end ||= t; hold = t + 1800; setTimeout(() => { y = 0; }, 1600); } } set(); });
+}
+
+// ---- сцены: 4 экрана, на каждом одно нажатие ----
+function shot(box, src, label, alt) {   // окно браузера с прокручиваемой картинкой
+  box.innerHTML = ""; const w = document.createElement("div"); w.className = "win";
+  w.innerHTML = `<div class="bar"><i></i><i></i><i></i><span>${label}</span></div>`;
+  const vp = document.createElement("div"); vp.className = "vp"; const im2 = new Image(); im2.src = src; im2.alt = alt;
+  vp.append(im2); w.append(vp); box.append(w); im2.onload = () => scroller(vp, im2); if (im2.complete) im2.onload(); }
+function renderHow() { if (HOW[si] && HOW[si].feat) return renderFeat(); const p = $("path"); stopAnims(); p.className = "path big";
+  p.innerHTML = `<div class="how"><div class="tabs">${HOW.map((h, i) => `<button data-t="${i}" class="${i === si ? "on" : ""}">${i + 1}. ${h.n}</button>`).join("")}
+    ${HOW[si].subs ? `<span class="sub">${HOW[si].subs.map((n, i) => `<button data-b="${i}" class="${i === bi ? "on" : ""}">${n}</button>`).join("")}</span>` : ""}</div><div class="bigv" id="cwin"></div></div>`;
+  p.querySelectorAll("[data-b]").forEach(b => b.onclick = e => { e.stopPropagation(); tone(700, 0, .05); bi = +b.dataset.b; renderHow(); });
+  p.querySelectorAll("[data-t]").forEach(b => b.onclick = e => { e.stopPropagation(); tone(660, 0, .06); si = +b.dataset.t; bi = 0; renderHow(); });
+  const box = $("cwin"), h = HOW[si];
+  if (h.shot) shot(box, BC + h.shot, "Дизайн лендинга", "Дизайн лендинга KTK");
+  else if (h.grey) { box.classList.add("gw"); liveFrame(box, false, true, PROTO); }
+  else if (h.devs) devFrames(box, bi);
+  else box.innerHTML = `<img src="${BC + h.img}" alt="${h.n}">`;
+  say(ME, h.tx); }
+let bi = 0;   // вёрстка: какой экран сайта показываем на трёх устройствах
+function devFrames(box, block) {   // один и тот же блок живого сайта сразу на компьютере, планшете и телефоне
+  const D = [["КОМПЬЮТЕР", 1280, 800], ["ПЛАНШЕТ", 768, 1024], ["ТЕЛЕФОН", 390, 844]]; box.classList.add("devs"); box.innerHTML = "";
+  const cells = D.map(([n, w, h]) => { const d = document.createElement("div"); d.className = "dev"; d.innerHTML = `<div class="scrn"></div><span>${n} · ${w}</span>`;
+    const f = document.createElement("iframe"); f.title = "Сайт KTK: " + n.toLowerCase(); f.src = COPY; f.tabIndex = -1; Object.assign(f.style, { width:w + "px", height:h + "px" });
+    d.firstChild.append(f); box.append(d);
+    const go = () => { try { const doc = f.contentDocument, recs = [...doc.querySelectorAll(".t-rec")].filter(r => r.offsetHeight > 200), r = recs[block] || recs[0];
+      if (r) f.contentWindow.scrollTo(0, r.getBoundingClientRect().top + f.contentWindow.scrollY); } catch (e) {} };
+    f.addEventListener("load", () => { go(); setTimeout(go, 600); setTimeout(go, 1500); }); return { d, f, w, h }; });
+  const fit = () => { const gap = 18, lab = 22, narrow = box.clientWidth < 600, W = box.clientWidth - gap * (narrow ? 3 : 4), H = box.clientHeight - lab - 8;
+    const r = D.map(([, w, h]) => w / h); let hs;
+    if (!narrow) { const hh = Math.min(H, W / (r[0] + r[1] + r[2])); hs = [hh, hh, hh]; }
+    else { const H2 = box.clientHeight - lab * 2 - gap - 8, h1 = Math.min((box.clientWidth - gap * 2) / r[0], H2 * .42), h2 = Math.min(H2 - h1, W / (r[1] + r[2])); hs = [h1, h2, h2]; }   // телефон: компьютер сверху, планшет и телефон под ним
+    box.style.flexWrap = narrow ? "wrap" : ""; box.style.alignContent = narrow ? "center" : "";
+    cells.forEach(({ d, f, w, h }, i) => { const k = hs[i] / h; d.firstChild.style.width = w * k + "px"; d.firstChild.style.height = hs[i] + "px"; f.style.transform = `scale(${k})`;
+      d.style.flexBasis = narrow && !i ? "100%" : ""; }); };
+  fit(); requestAnimationFrame(fit); new ResizeObserver(fit).observe(box); }
+const COPY = "site/", PROTO = "proto/";   // прототип — отдельная схема-страница для компьютера   // главная coretrade.ru: свои анимации прокрутки, клики отключены
+function liveFrame(box, phone, grey, url) {   // сайт в настоящую ширину, уменьшенный под окно; крутится колесом и пальцем
+  const f = document.createElement("iframe"), nw = phone ? 390 : 1280; f.className = "live"; f.title = grey ? "Серый прототип сайта KTK" : "Сайт KTK";
+  f.src = url || COPY + (grey ? "?grey" : ""); box.append(f);
+  const fit = () => { let k = box.clientWidth / nw, dx = 0;
+    if (grey && !phone) { const dh = f.contentDocument && f.contentDocument.documentElement.scrollHeight;   // прототип — обзор схемы: вся страница за 3–4 экрана, по центру окна
+      if (dh > 0) { k = Math.min(k, Math.max(.4, box.clientHeight * 3 / dh)); dx = (box.clientWidth - nw * k) / 2; } }
+    f.style.width = nw + "px"; f.style.height = box.clientHeight / k + "px"; f.style.transformOrigin = "0 0"; f.style.transform = `translateX(${dx}px) scale(${k})`; };
+  f.addEventListener("load", fit);
+  fit(); requestAnimationFrame(fit); new ResizeObserver(fit).observe(box); return f; }
+function renderSite(talk) { const m = $("mapst"); stopAnims(); const P = PAGES[pi];
+  const tb = (k, t, sm, kid) => `<button class="tb${kid ? " kid" : ""}${k === pi ? " on" : ""}" data-p="${k}">${t}${sm ? `<small>${sm}</small>` : ""}</button>`;
+  m.innerHTML = `<div class="site"><div class="tree">${tb(0, "ЛЕНДИНГ", "1 СТРАНИЦА · 13 БЛОКОВ")}</div><div class="sv" id="sv"></div></div>`;
+  const tr = m.querySelector(".tree"), btns = tr.querySelectorAll(".tb");
+  requestAnimationFrame(() => { if (getComputedStyle(tr).flexDirection !== "column") return; const a = btns[0], b = btns[btns.length - 1], r = tr.getBoundingClientRect();
+    const t = document.createElement("i"); t.className = "trunk"; const y1 = a.getBoundingClientRect().bottom - r.top, y2 = b.getBoundingClientRect().top - r.top + b.offsetHeight / 2;
+    t.style.top = y1 + "px"; t.style.height = y2 - y1 + "px"; tr.prepend(t); });
+  btns.forEach(b => b.onclick = e => { e.stopPropagation(); tone(660, 0, .06); pi = +b.dataset.p; renderSite(true); });
+  const sv = $("sv"), w = document.createElement("div"); w.className = dev === "pc" ? "win" : "phone";
+  if (dev === "pc") w.innerHTML = `<div class="bar"><i></i><i></i><i></i><span>coretrade.ru${P.url === "/" ? "" : P.url}</span></div>`;
+  const vp = document.createElement("div"); vp.className = "vp"; w.append(vp); sv.append(w);
+  liveFrame(vp, dev !== "pc", false);
+  $("go").href = SITE + P.url;
+  say(ME, talk ? P.tx : SITE_TX); }
+function render() {
+  stopAnims(); clearInterval(concT); clearInterval(typer); typer = null;
+  showScene(SCN[sc]); $("hud").classList.add("on"); $("cap").classList.remove("mid", "wait"); clearTimeout(capT); capT = null; if (cutDone && !cutT) cutDone = null;
+  const hp = 3 - sc; [...$("hp").children].forEach((e, i) => e.classList.toggle("off", i >= hp));
+  $("sc").innerHTML = NAMES.map((n, i) => `<button data-g="${i}" class="${i === sc ? "on" : ""}" aria-label="Этап ${i + 1}: ${n}"><b>${i + 1}</b><span>${n}</span></button>`).join("");
+  $("sc").querySelectorAll("button").forEach(b => b.onclick = e => { e.stopPropagation(); const g = +b.dataset.g; if (g === sc) return; tone(660, 0, .06); sc = g; pi = 0; si = 0; render(); });
+  $("dev").classList.toggle("off", sc !== 2);
+  $("prev").disabled = false;
+  $("next").innerHTML = lab(sc === 3 ? "В ЗАЛ" : "ГАЗ");
+  $("go").href = SITE + "/";
+  race = null;
+  if (sc === 0) {   // сначала гонка, через полторы секунды — реплика клиента
+    const cv = $("boss"), st = cv.parentElement.parentElement, cap = $("cap");
+    cap.classList.add("on", "mid", "wait"); cap.querySelector("img").src = CLIENT.face; cap.querySelector(".who").textContent = CLIENT.who; cap.querySelector(".tx").textContent = capLay(cap.querySelector(".tx"), nb(TASK)); reTask(); requestAnimationFrame(reTask); setTimeout(reTask, 500); document.fonts && document.fonts.ready.then(reTask);
+    document.documentElement.style.setProperty("--caph", cap.offsetHeight + 24 + "px");   // место под окно занято сразу, босс не прыгает
+    const rw = $("rw"); rw.querySelectorAll(".tag").forEach(e => e.remove());
+    requestAnimationFrame(() => { fitRoad(); race = raceScene(cv, { tags:rw }); });
+    const reveal = () => { clearTimeout(capT); capT = null; cutDone = null; cap.classList.remove("wait"); say(CLIENT, TASK); };
+    capT = setTimeout(reveal, reduce ? 0 : 1600); cutDone = reveal; }
+  if (sc === 1) renderHow();
+  if (sc === 2) renderSite(false);
+  if (sc === 3) { const w = $("winst");
+    w.innerHTML = `<div class="win5"><div class="wl"><canvas class="party" width="160" height="112"></canvas><h2>ДОСТАВЛЕНО!</h2></div><div class="wr">
+      <div class="nums">${NUMS.map(([a, b]) => `<div class="num"><b>${a}</b><span>${b}</span></div>`).join("")}</div>
+      <div class="tk" id="tk"><div class="tkm"><i>ПОЛУЧЕН ПРЕДМЕТ · КУПОН</i><b>${COUPON.off}</b><span>${COUPON.tx}</span><u>КОД <em id="cpc">● ● ● ● ● ●</em></u></div><button class="tks" id="tks" aria-label="Оторвать корешок и скопировать код купона"><span>ОТОРВИ</span></button></div>
+      <div class="tkok" id="cpok" aria-live="polite">ОТОРВИ КОРЕШОК, ЧТОБЫ ЗАБРАТЬ КОД</div>
+      <div class="btns"><a class="bigbtn r" href="${SITE}/" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h5v1H2zM6 1h1v4H6zM5 1h1v1H5zM4 2h1v1H4zM3 3h1v1H3zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z"/></svg><span>ПЕРЕЙТИ НА САЙТ</span></a><button class="bigbtn g" id="tohall">В ЗАЛ</button></div></div></div>`;
+    w.querySelector("a").onclick = e => e.stopPropagation();
+    w.querySelector("#tks").onclick = e => { e.stopPropagation(); tearCoupon(); };
+    w.querySelector("#tohall").onclick = e => { e.stopPropagation(); zoomOut(); };
+    { const pc = w.querySelector(".party"); if (innerWidth > 999) fitPix(pc, w.parentElement.clientWidth * .33, w.parentElement.clientHeight - 130); else fitPix(pc, w.parentElement.clientWidth * .6, w.parentElement.clientHeight * .34); raceWin(pc); } say(CLIENT, REVIEW); winFit(); requestAnimationFrame(winFit);
+    [523, 659, 784, 1046].forEach((n, k) => tone(n, k * .12, .18)); }
+}
+// финал: блок по центру между шапкой и окном клиента, сверху и снизу одинаковый воздух; на компьютере предмет в рамке крупнее (целый масштаб)
+function winFit() { const w = $("winst"), cap = $("cap"), scr = $("scr"), bt = w.querySelector(".win5 .btns"), lc = w.querySelector(".loot > canvas"), pc = w.querySelector(".party");
+  if (cap.classList.contains("on")) w.style.bottom = Math.max(0, scr.clientHeight - cap.offsetTop + 6) + "px";
+  w.style.paddingTop = w.style.paddingBottom = "12px"; if (bt) bt.style.setProperty("margin-bottom", "5px", "important");
+  const wl = w.querySelector(".wl"), h2 = wl && wl.querySelector("h2");   // картинка победы — крупно, но заголовок всегда влезает
+  if (pc && innerWidth > 999) { const k = Math.max(2, Math.floor(Math.min(wl.clientWidth * .95 / pc.width, (w.clientHeight - 24 - h2.offsetHeight - 20) / pc.height)));
+    pc.style.width = pc.width * k + "px"; pc.style.height = pc.height * k + "px"; }
+  if (lc) { const big = innerWidth > 999; if (lc.dataset.w == null) { lc.dataset.w = lc.style.width; lc.dataset.h = lc.style.height; }
+    lc.style.width = big ? lc.width * 4 + "px" : lc.dataset.w; lc.style.height = big ? lc.height * 4 + "px" : lc.dataset.h; }
+  if (pc && innerWidth <= 999) { let k = Math.round(pc.offsetWidth / pc.width);   // телефон и планшет: если не влезает, картинка победы на шаг мельче (масштаб целый)
+    const wb = w.querySelector(".win5"); wb.style.gap = ""; if (w.scrollHeight > w.clientHeight) wb.style.gap = "8px";   // сначала плотнее блоки, и только потом мельче картинка
+    while (k > 1 && w.scrollHeight > w.clientHeight) { k--; pc.style.width = pc.width * k + "px"; pc.style.height = pc.height * k + "px"; } } }
+addEventListener("resize", () => { if (sc === 3) winFit(); });
+function burst() { const cv = $("burst"), s = $("scr"); cv.width = Math.round(s.clientWidth / 4); cv.height = Math.round(s.clientHeight / 4);
+  cv.style.width = cv.width * 4 + "px"; cv.style.height = cv.height * 4 + "px";
+  const g = cv.getContext("2d"), ps = Array.from({ length:90 }, () => ({ x:cv.width / 2, y:cv.height / 2, vx:(Math.random() - .5) * 90, vy:(Math.random() - .8) * 90, c:Math.random() < .7 ? "#ff3c4c" : "#ffe36e" }));
+  let t0 = 0; loopRaf(t => { if (!t0) t0 = t; const a = (t - t0) / 1000; g.clearRect(0, 0, cv.width, cv.height); if (a > 1.6) return;
+    ps.forEach(p => { g.fillStyle = p.c; g.fillRect(Math.round(p.x + p.vx * a), Math.round(p.y + p.vy * a + 60 * a * a), 2, 2); }); }); }
+let cutT = null, cutDone = null, capT = null, race = null;
+function hitCut(f, then) {   // удар без отдельной сцены: гаснет сердечко, звук — и сразу следующий этап
+  tone(90, 0, .5, "sawtooth", .05, 220); tone(440, .05, .08, "square", .03); if (race) race.boost();   // ГАЗ: мотор и рывок грузовика
+  const hp = $("hp"), hpEl = [...hp.children][3 - sc - 1]; if (hpEl) hpEl.classList.add("off");
+  hp.classList.remove("hit"); void hp.offsetWidth; hp.classList.add("hit");
+  cutDone = () => { clearTimeout(cutT); cutT = null; cutDone = null; then(); };
+  cutT = setTimeout(cutDone, reduce ? 0 : sc === 0 ? 560 : 260); }
+function startGame() { tone(988, 0, .08); tone(1319, .08, .2); sc = 0; pi = 0; si = 0; render(); $("next").focus({ preventScroll:true }); }
+function next() {
+  if (typer) { clearInterval(typer); typer = null; return finishType(); }
+  stick(1);
+  if (sc === -1) return startGame();
+  if (cutDone) return cutDone();
+  if (sc < 3) { hitCut(sc + 1, () => { sc++; pi = 0; si = 0; render(); }); return; }
+  zoomOut();
+}
+function finishType() { $("cap").querySelector(".tx").textContent = capLay($("cap").querySelector(".tx"), nb(lastTx)); }
+addEventListener("resize", () => { const c = $("cap"); if (!typer && lastTx && c.classList.contains("on") && !c.classList.contains("mid")) finishType(); });   // повернули телефон — переносы заново
+function prev() { stick(-1); tone(330, 0, .05);
+  if (sc > 0) { sc--; pi = 0; si = 0; return render(); }
+  if (sc === 0) showAttract(); }
+$("start").onclick = e => { e.stopPropagation(); startGame(); };
+$("next").onclick = e => { e.stopPropagation(); next(); };
+// руль ставится по центру экрана игры (центр рамки #bez), верх обода заходит на рамку на 20 px; кнопки пульта он не закрывает
+(() => { const wb = document.querySelector(".pspace .wheel.big"); if (!wb) return; const im = wb.querySelector("img.rim"), ic = wb.querySelector("img.col"), pn = $("panel"), bz = $("bez");
+  // руль крупный, по центру экрана игры; заходит за нижнюю границу экрана настолько, насколько позволяет текст (не закрывает его)
+  const textBottom = (x0, x1) => { let m = 0; $("scr").querySelectorAll(".scene.on *, #cap *").forEach(e => { if (e.children.length || !e.textContent.trim() || !e.offsetWidth) return;
+      const r = e.getBoundingClientRect(); if (r.right > x0 && r.left < x1 && r.height) m = Math.max(m, r.bottom); }); return m; };
+  let sig = "";
+  const place = () => { const P = pn.getBoundingClientRect(), B = bz.getBoundingClientRect(), L = document.querySelector(".ktkc").getBoundingClientRect();
+    const R = Math.min(...["dev", "prev", "next"].map(id => $(id)).filter(e => e && e.offsetWidth).map(e => e.getBoundingClientRect().left));
+    const ph = innerWidth <= 760; let cx = B.left + B.width / 2, k = ph ? 2 : 3;
+    if (!ph) { const fits = k => cx - 27 * k > L.right + 10 && cx + 27 * k < R - 10; if (!fits(3)) { k = 2; if (!fits(2)) cx = (L.right + R) / 2; } }
+    const x0 = cx - 27 * k, tb = textBottom(x0, x0 + 54 * k), room = tb ? B.bottom - tb - 6 : 999;
+    const S = $("scr").getBoundingClientRect(), fixed = Math.round(B.bottom - S.bottom) + 28;   // ПК/планшет: на всех экранах одна высота — как на экране задачи (над подписью клиента)
+    const over = ph ? Math.max(10, Math.min(30, room)) : Math.max(16, Math.min(22 * k, fixed, room + 40));   // насколько руль заходит на экран
+    const s = [k, Math.round(x0 - P.left), Math.round(B.bottom - over - P.top)].join(); if (s === sig) return; sig = s;
+    [im, ic].forEach(e => { e.style.width = 54 * k + "px"; e.style.height = 50 * k + "px"; });
+    wb.style.left = Math.round(x0 - P.left) + "px"; wb.style.top = Math.round(B.bottom - over - P.top) + "px";
+    if (ph) pn.style.paddingTop = Math.max(20, 50 * k - over + 6) + "px"; else pn.style.paddingTop = ""; };
+  addEventListener("resize", place); new ResizeObserver(place).observe(pn); if (im.complete) place(); else im.onload = place; setInterval(place, 400);
+  // руль поворачивается вместе с грузовиком: куда уходит машина, туда и руль
+  let ang = 0; const spin = () => { requestAnimationFrame(spin); const tgt = (sc === 0 ? (window.ktkSteer || 0) : 0) * 32;
+    ang += (tgt - ang) * .12; if (Math.abs(ang) < .05) ang = 0; im.style.rotate = ang.toFixed(1) + "deg"; }; spin(); })();
+
+// пульт KTK: руль покачивается, кнопки перемигиваются; «Газ» — рычаг вперёд и вспышка всех кнопок
+(() => { const WS = [...document.querySelectorAll(".wheel")], W = WS[0], L = document.querySelector(".ktkc .lever b"), K = [...document.querySelectorAll(".ktkc .kb i")]; if (!W) return;
+  const rm = matchMedia("(prefers-reduced-motion: reduce)").matches; let gas = 0, b = -1;
+  $("next").addEventListener("click", () => { gas = performance.now() + 300; });
+  const loop = t => { requestAnimationFrame(loop); if (rm) return; const nb = Math.floor(t / 520);
+    if (t < gas) { L.style.rotate = "28deg"; K.forEach(e => e.classList.add("on")); b = -1; return; }
+    if (nb === b) return; b = nb; L.style.rotate = "0deg"; 
+    K.forEach((e, k) => e.classList.toggle("on", (k + b) % 3 === 0)); };
+  requestAnimationFrame(loop); })();
+
+$("prev").onclick = e => { e.stopPropagation(); prev(); };
+$("exit").onclick = () => zoomOut();
+// тап по экрану ничего не переключает: листаем только кнопками пульта
+document.querySelectorAll("#dev button").forEach(b => b.onclick = e => { e.stopPropagation(); dev = b.dataset.d;
+  document.querySelectorAll("#dev button").forEach(x => x.classList.toggle("on", x === b)); tone(dev === "ph" ? 880 : 660, 0, .06); if (sc === 2) renderSite(false); });
+[$("go"), $("go2")].forEach(a => a.addEventListener("click", e => { e.stopPropagation(); tone(988, 0, .08); tone(1319, .08, .2); }));
+addEventListener("keydown", e => {
+  if (state === "room") { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); zoomIn(); } return; }
+  if (state !== "inside") return;
+  if (e.key === "Escape") return zoomOut();
+  if ((e.key === "Enter" || e.key === " ") && e.target.closest("button,a")) return;
+  if (e.key === "ArrowRight" || e.key === "Enter" || e.key === " ") { e.preventDefault(); next(); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); prev(); }
+});
+addEventListener("resize", () => { if (state === "inside") { if (sc === -1) fitFace(); else if (sc === 0) fitRoad(); } });
+function stopRoll() { stopAnims(); clearInterval(concT); clearInterval(typer); typer = null; }
+// все ссылки на сторонние сайты — только в новой вкладке, прототип остаётся открытым
+document.addEventListener("click", e => { const a = e.target.closest("a[href^='http']"); if (!a) return;
+  a.target = "_blank"; a.rel = "noopener"; }, true);
+$("play").onclick = zoomIn;
+// без висячих предлогов: короткие слова и числа приклеиваем к следующему слову во всём тексте кейса
+const nbNode = n => { if (n.nodeType === 3) { if (n.parentNode && (/^(SCRIPT|STYLE)$/i.test(n.parentNode.nodeName) || (n.parentNode.closest && n.parentNode.closest("#cap .tx")))) return;   /* реплики уже разложены capLay — переносы не трогаем */ const v = nb(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+  else if (n.nodeType === 1 && !/^(SCRIPT|STYLE|CANVAS|SVG)$/i.test(n.tagName)) n.childNodes.forEach(nbNode); };
+nbNode(document.body);
+new MutationObserver(ms => ms.forEach(m => m.type === "characterData" ? nbNode(m.target) : m.addedNodes.forEach(nbNode))).observe(document.body, { childList:true, subtree:true, characterData:true });
+</script>
+<script id="skinjs">
+function renderFeat() { const p = $("path"); stopAnims(); try { clearInterval(concT); } catch (e) {} p.className = "path big"; const h = HOW[si];
+  p.innerHTML = `<div class="how"><div class="tabs">${HOW.map((x, i) => `<button data-t="${i}" class="${i === si ? "on" : ""}">${i + 1}. ${x.n}</button>`).join("")}
+    <span class="sub">${h.subs.map(([n], i) => `<button data-c="${i}">${n}</button>`).join("")}</span></div><div class="bigv" id="cwin"></div></div>`;
+  p.querySelectorAll("[data-t]").forEach(b => b.onclick = e => { e.stopPropagation(); tone(660, 0, .06); si = +b.dataset.t; bi = 0; renderHow(); });
+  const box = $("cwin"), show = i => { p.querySelectorAll("[data-c]").forEach((b, k) => b.classList.toggle("on", k === i)); const it = h.subs[i][1];
+    box.innerHTML = /\.mp4$/.test(it.img) ? `<div class="feat"><video src="${BC + it.img}" muted loop autoplay playsinline></video></div>` : `<div class="feat"><img src="${BC + it.img}" alt="${it.label}"></div>`; };
+  p.querySelectorAll("[data-c]").forEach(b => b.onclick = e => { e.stopPropagation(); tone(700, 0, .05); show(+b.dataset.c); say(ME, h.subs[+b.dataset.c][1].tx); });
+  show(0); say(ME, h.subs[0][1].tx); }
+HOW.push({ n:"ФИШКИ", feat:true, subs:[["ПЕРВЫЙ", {"img": "f_hero.webp", "label": "Первый экран: контейнеры в небе", "tx": "Три контейнера висят в небе стопкой, рядом крупный логотип и значки транспорта. Сразу ясно, чем занимается компания, а зелёная кнопка ведёт к расчёту."}], ["КАРТА", {"img": "f_map.webp", "label": "Карта из точек с вкладками", "tx": "Карта мира собрана из точек. Нажимаешь на ЮВА, Россию или СНГ, и нужный регион загорается зелёным, а подпись в кнопке меняется."}], ["КРАН", {"img": "f_strong.webp", "label": "Сильные стороны на контейнере с крана", "tx": "Блок замирает, а карточки с сильными сторонами едут вбок, пока листаешь. Фоном висит контейнер на крюке крана."}], ["ПОСТАВКА", {"img": "f_steps.webp", "label": "Этапы поставки поверх контейнера", "tx": "Контейнер с надписью «как строится поставка» стоит на месте, а шесть шагов от заявки до доставки по очереди проезжают поверх него."}]] });
+(() => { const w = document.getElementById("winst"); if (!w) return; new MutationObserver(() => { if (!w.querySelector(".loot, #tk")) return; try { const k = "arcade.items", c = JSON.parse(localStorage.getItem(k) || "{}"); if (!c["ktk-container"]) { c["ktk-container"] = { name:"САЛАТОВЫЙ КОНТЕЙНЕР", t:Date.now() }; localStorage.setItem(k, JSON.stringify(c)); } } catch (e) {} }).observe(w, { childList:true, subtree:true }); })();
+</script>
+<script id="zoomjs">
+(() => { const st = document.createElement("style"); st.textContent = `.bigv { position:relative; }
+  .zbtn { position:absolute; right:10px; top:10px; z-index:6; display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:10px; line-height:1; padding:9px 11px; cursor:pointer; color:#fff; background:#07040f; border:2px solid #fff; }
+  .zbtn .zic { display:block; flex:none; }
+  .zbtn:hover { background:#2a2140; }
+  #zoom { position:fixed; inset:0; z-index:500; display:none; background:rgba(7,4,15,.95); }
+  #zoom.on { display:block; }
+  #zoom .zi { position:absolute; inset:64px 16px 16px; overflow:auto; display:flex; justify-content:center; align-items:flex-start; overscroll-behavior:contain; }
+  #zoom .zi img, #zoom .zi video { display:block; max-width:min(100%, 1400px); height:auto; }
+  #zoom .zx { position:absolute; right:16px; top:14px; font:inherit; font-size:11px; padding:11px 14px; cursor:pointer; color:#07040f; background:#fff; border:0; box-shadow:0 0 0 3px #07040f; }
+  @media (max-width:760px) { #zoom .zi { inset:60px 6px 6px; } .zbtn { font-size:9px; padding:7px; } .zbtn .zt { display:none; } .zbtn .zic { width:14px; height:14px; } }`; document.head.append(st);
+  const z = document.createElement("div"); z.id = "zoom"; z.setAttribute("role", "dialog"); z.setAttribute("aria-label", "Картинка крупно");
+  z.innerHTML = '<button class="zx">✕ ЗАКРЫТЬ</button><div class="zi"></div>'; document.body.append(z); const zi = z.querySelector(".zi");
+  const close = () => { z.classList.remove("on"); zi.innerHTML = ""; };
+  z.addEventListener("click", e => { e.stopPropagation(); if (e.target === z || e.target === zi || e.target.closest(".zx")) close(); });
+  addEventListener("keydown", e => { if (e.key === "Escape" && z.classList.contains("on")) { e.stopImmediatePropagation(); close(); } }, true);
+  const media = b => b.querySelector("img:not(.cen), video");
+  const add = () => document.querySelectorAll(".bigv").forEach(b => { let btn = b.querySelector(".zbtn"); if (!media(b)) { if (btn) btn.remove(); return; }
+    if (!btn) { btn = document.createElement("button"); btn.className = "zbtn"; btn.innerHTML = '<svg class="zic" viewBox="0 0 12 12" width="12" height="12" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 0h4v1H3zM2 1h1v1H2zM7 1h1v1H7zM1 2h1v4H1zM8 2h1v4H8zM2 6h1v1H2zM7 6h1v1H7zM3 7h4v1H3zM8 8h2v2H8zM9 9h2v2H9zM10 10h2v2h-2z"/></svg><span class="zt">УВЕЛИЧИТЬ</span>'; btn.setAttribute("aria-label", "Увеличить"); b.append(btn);
+      btn.onclick = e => { e.stopPropagation(); const m = media(b); if (!m) return; const src = m.currentSrc || m.src;
+        zi.innerHTML = m.tagName === "VIDEO" ? `<video src="${src}" muted loop autoplay playsinline></video>` : `<img src="${src}" alt="${m.alt || ""}">`; z.classList.add("on"); zi.scrollTop = 0; }; } });
+  const scr = document.getElementById("scr"); if (scr) new MutationObserver(add).observe(scr, { childList:true, subtree:true }); })();
+</script>
+<style id="feathug">   /* фишки: окно по размеру самой картинки или видео, без пустого поля вокруг */
+  .bigv .feat { background:none; box-shadow:none; }
+  .bigv .feat > img, .bigv .feat > video { max-width:100%; max-height:100%; box-shadow:0 0 0 3px #050705; background:#f8f8f9; }
+  .bigv .feat.badge { width:auto; height:auto; padding:24px; background:#cdd2ec; box-shadow:0 0 0 3px #050705; }
+  .bigv .feat.badge .bd { width:min(46vh, 230px); }
+</style>
+<style id="htree">   /* «Как делали»: страницы второго уровня — столбиком слева, как структура на экране «Сайт» */
+  .how .hsite { flex:1; min-height:0; height:auto; } @media (min-width:821px) { .how .hsite { grid-template-columns:minmax(150px, 210px) 1fr; } .how .hsite .tree { gap:8px; justify-content:safe center; min-height:0; } .how .hsite .tree .tb { font-size:12px; padding:9px 12px; } }
+  .how .hsite .sv { min-height:0; } .how .hsite .bigv { width:100%; height:100%; }
+  .how .hsite .tree .tb { text-transform:uppercase; }
+</style>
+<style id="hcenter">   /* окно строго по центру: справа пустая колонка той же ширины, что и список слева */
+@media (min-width:821px) { .site { grid-template-columns:minmax(220px, 300px) minmax(0, 1fr) minmax(220px, 300px); } .how .hsite { grid-template-columns:minmax(150px, 210px) minmax(0, 1fr) minmax(150px, 210px); } }
+</style>
+<script id="htree-js">
+(() => {   // кнопки второго уровня (.sub) переносим в колонку слева от окна; обработчики кнопок сохраняются — переносим сами узлы
+  const labs = (btns, tab) => { let pre = null; return btns.map(b => { const t = b.textContent.trim(), m = t.match(/^(.*?\D)\s*·?\s*\d+$/);
+    if (/^\d+$/.test(t)) return pre ? pre + " · " + t : (/КОНЦЕПТ/.test(tab) ? "КОНЦЕПТ " : /ПЛАТ/.test(tab) ? "ПЛАТОК " : "ВАРИАНТ ") + t;
+    pre = m && /^\d/.test(t) ? m[1].replace(/[\s·]+$/, "") : null; return t; }); };   // «2» после «404 · 1» → «404 · 2»; голые цифры концептов → «КОНЦЕПТ 2»
+  const fix = () => document.querySelectorAll(".how .tabs .sub").forEach(sub => {
+    const how = sub.closest(".how"), win = how && how.querySelector(".bigv"); if (!win) return;
+    const btns = [...sub.querySelectorAll("button")], tab = ((how.querySelector(".tabs > button.on") || {}).textContent || "").toUpperCase();
+    sub.remove(); if (btns.length < 2) return;   // одна страница — список не нужен
+    labs(btns, tab).forEach((t, k) => { btns[k].textContent = t; });
+    const tree = document.createElement("div"); tree.className = "tree"; const kids = /^ГЛАВНАЯ$/.test(btns[0].textContent);
+    btns.forEach((b, k) => { b.classList.add("tb"); if (kids && k) b.classList.add("kid"); tree.append(b); });
+    const site = document.createElement("div"); site.className = "site hsite"; const sv = document.createElement("div"); sv.className = "sv";
+    win.replaceWith(site); sv.append(win); site.append(tree, sv);
+    if (kids) requestAnimationFrame(() => { if (getComputedStyle(tree).flexDirection !== "column") return; const a = btns[0], z = btns[btns.length - 1], r = tree.getBoundingClientRect();
+      const t = document.createElement("i"); t.className = "trunk"; const y1 = a.getBoundingClientRect().bottom - r.top, y2 = z.getBoundingClientRect().top - r.top + z.offsetHeight / 2;
+      t.style.top = y1 + "px"; t.style.height = y2 - y1 + "px"; tree.prepend(t); }); });
+  new MutationObserver(fix).observe(document.body, { childList:true, subtree:true }); fix(); })();
+</script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>KTK — прототип главной</title>
+<style>
+  /* Прототип coretrade.ru: схема страницы для компьютера. Серые плашки вместо фото и 3D, тексты — с живого сайта. */
+  :root { --ink:#141414; --mid:#6e6e6e; --line:#dedede; --ph:#e4e4e4; --ph2:#cfcfcf; --pad:40px; --gap:24px; --sec:112px; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scrollbar-width:none; } html::-webkit-scrollbar { display:none; }
+  body { width:1280px; margin:0 auto; background:#fff; color:var(--ink); font:16px/1.5 "Helvetica Neue", Arial, sans-serif; cursor:default; }
+  .wrap { padding:0 var(--pad); }
+  section { padding:var(--sec) 0; border-top:1px solid var(--line); }
+  h1, h2 { font-weight:400; text-transform:uppercase; letter-spacing:-.01em; line-height:1.02; }
+  h1 { font-size:52px; } h2 { font-size:56px; margin-bottom:56px; }
+  h3 { font-weight:400; font-size:24px; line-height:1.15; text-transform:uppercase; }
+  p { color:var(--mid); } b { color:var(--ink); font-weight:600; }
+  .ph { position:relative; background:var(--ph); border-radius:16px; overflow:hidden; }   /* плашка вместо картинки: серый прямоугольник с крестом */
+  .ph::before, .ph::after { content:""; position:absolute; left:50%; top:50%; width:150%; height:1px; background:var(--ph2); translate:-50% -50%; }
+  .ph::before { rotate:var(--a, 30deg); } .ph::after { rotate:calc(var(--a, 30deg) * -1); }
+  .ph i { position:absolute; left:16px; top:14px; font:normal 11px/1 Arial, sans-serif; letter-spacing:.08em; text-transform:uppercase; color:#9a9a9a; z-index:1; }
+  .btn { display:inline-flex; align-items:center; justify-content:space-between; gap:24px; height:56px; padding:0 24px; border-radius:12px; background:#bdbdbd; color:var(--ink); font-size:15px; }
+  .btn.dark { background:var(--ink); color:#fff; }
+  .btn::after { content:""; width:28px; height:2px; background:currentColor; box-shadow:none; mask:none; }
+  .ic { width:44px; height:44px; border-radius:10px; background:var(--ph); flex:none; }
+
+  /* шапка */
+  header { display:flex; align-items:center; gap:48px; height:88px; padding:0 var(--pad); border-bottom:1px solid var(--line); }
+  .logo { width:96px; height:28px; background:var(--ink); border-radius:4px; }
+  nav { display:flex; gap:32px; margin-left:auto; font-size:14px; }
+  header .btn { height:40px; font-size:13px; padding:0 16px; } header .btn::after { width:16px; }
+
+  /* первый экран */
+  .hero { display:grid; grid-template-columns:1fr 1fr; gap:var(--gap); padding:56px var(--pad) var(--sec); }
+  .hero .l { display:flex; flex-direction:column; }
+  .hero h1 { margin-bottom:24px; } .hero p { max-width:470px; }
+  .hero .brand { margin-top:auto; display:block; width:428px; height:auto; }   /* логотип с сайта: КТК, уголок, «кор трейд компани» и иконки транспорта */
+  header .hlg { display:block; }
+  .hero .ph { height:600px; display:flex; align-items:flex-end; justify-content:center; padding:40px; }
+  .hero .ph .btn { position:relative; z-index:1; width:300px; }
+
+  /* комплексное ведение ВЭД: всё в одной рамке, одинаковые отступы */
+  .frame { border:1px solid var(--line); border-radius:24px; padding:var(--pad); display:grid; grid-template-columns:1fr 1fr; gap:var(--gap); }
+  .frame .ph { min-height:440px; }
+  .solid { background:var(--ink); color:#fff; border-radius:16px; padding:48px; display:flex; flex-direction:column; justify-content:space-between; gap:40px; }
+  .solid h3 { font-size:30px; color:#fff; } .solid h3 span { color:#bdbdbd; white-space:nowrap; }
+  .solid p { color:#b4b4b4; } .solid p b { color:#fff; }
+  .plus { width:40px; height:40px; border-radius:50%; background:#fff; flex:none; }
+
+  /* полный цикл поставки */
+  .cycle { display:grid; grid-template-columns:1fr 1fr; gap:var(--gap); }
+  .col { border:1px solid var(--line); border-radius:24px; padding:var(--pad); }
+  .pill { display:inline-block; padding:16px 24px; border-radius:12px; background:#bdbdbd; font-weight:600; font-size:15px; margin-bottom:32px; }
+  .pill.lt { background:var(--ph); }
+  ul { list-style:none; display:grid; gap:14px; }
+  .check li { display:flex; gap:14px; align-items:center; } .check li::before { content:""; width:22px; height:22px; border-radius:50%; background:#bdbdbd; flex:none; }
+  .dots li { padding-left:18px; position:relative; color:var(--mid); } .dots li::before { content:""; position:absolute; left:0; top:.65em; width:6px; height:6px; background:var(--ink); }
+  .col h3 { display:flex; gap:16px; align-items:center; margin-bottom:32px; }
+
+  /* география: карта меньше и отделена воздухом */
+  .geo { display:grid; grid-template-columns:5fr 6fr; gap:80px; align-items:center; }
+  .geo h2 { margin-bottom:24px; }
+  .geo .lead { margin-bottom:40px; }
+  .dirs li { display:flex; gap:14px; align-items:center; } .dirs li::before { content:""; width:14px; height:14px; border-radius:50%; background:var(--ink); }
+  .dirs li:first-child::before { background:#9a9a9a; }
+  .geo .btn { margin-top:48px; height:auto; padding:20px 24px; justify-content:flex-start; max-width:420px; line-height:1.35; }
+  .geo .btn::after { display:none; }
+  .geo .ph { height:400px; --a:22deg; }
+
+  /* сильные стороны */
+  .str { display:grid; grid-template-columns:repeat(4, 1fr); gap:var(--gap); }
+  .str .ph { grid-column:1 / -1; height:360px; margin-bottom:8px; --a:12deg; }
+  .card { border:1px solid var(--line); border-radius:16px; padding:32px; display:flex; flex-direction:column; gap:16px; }
+  .card h3 { font-size:22px; }
+
+  /* кейсы */
+  .cases-h { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:56px; } .cases-h h2 { margin:0; }
+  .arrows { display:flex; gap:12px; } .arrows i { width:56px; height:56px; border-radius:12px; border:1px solid var(--line); }
+  .cases { display:grid; grid-template-columns:repeat(3, 1fr); gap:var(--gap); }
+  .case { border:1px solid var(--line); border-radius:16px; padding:24px; display:flex; flex-direction:column; gap:20px; }
+  .case .ph { height:180px; } .case h3 { font-size:19px; min-height:66px; }
+  .case .task { display:grid; grid-template-columns:72px 1fr; gap:12px; font-size:14px; } .case .task span { font-size:11px; text-transform:uppercase; color:#9a9a9a; padding-top:3px; }
+  .case .btn { margin-top:auto; }
+
+  /* как строится поставка: по три карточки в ряд */
+  .steps { display:grid; grid-template-columns:repeat(3, 1fr); gap:var(--gap); }
+  .step { border:1px solid var(--line); border-radius:16px; padding:32px; display:grid; grid-template-rows:auto 120px auto; gap:24px; }
+  .step .top { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; } .step .top em { font-style:normal; font-size:13px; color:#9a9a9a; white-space:nowrap; padding-top:4px; }
+  .step .ph { border-radius:12px; --a:20deg; }
+  .step p { font-size:15px; }
+
+  /* форма */
+  .form { display:grid; grid-template-columns:1fr 1fr; gap:var(--gap); }
+  .form .ph { padding:48px; display:flex; flex-direction:column; gap:24px; --a:25deg; min-height:520px; }
+  .form .ph h2 { position:relative; z-index:1; margin:0; font-size:38px; white-space:nowrap; } .form .ph p { position:relative; z-index:1; max-width:440px; }
+  .fields { border:1px solid var(--line); border-radius:16px; padding:var(--pad); display:flex; flex-direction:column; gap:12px; }
+  .f { height:56px; border:1px solid var(--line); border-radius:10px; padding:0 18px; display:flex; align-items:center; justify-content:space-between; color:#9a9a9a; font-size:15px; }
+  .f.big { height:128px; align-items:flex-start; padding-top:18px; }
+  .f.sel::after { content:""; width:8px; height:8px; border-right:2px solid #9a9a9a; border-bottom:2px solid #9a9a9a; rotate:45deg; translate:0 -3px; }
+  .fields .btn { justify-content:center; margin-top:4px; } .fields .btn::after { display:none; }
+  .agree { display:flex; gap:12px; font-size:13px; color:var(--mid); margin-top:8px; } .agree::before { content:""; width:18px; height:18px; border:1px solid #bdbdbd; border-radius:4px; flex:none; }
+
+  /* подвал */
+  footer { border-top:1px solid var(--line); }
+  .ft { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; padding:72px var(--pad) 64px; gap:var(--gap); }
+  .ft h2 { font-size:40px; margin:0; } .ft .fl { display:flex; flex-direction:column; justify-content:space-between; gap:72px; } .ft .fl img { display:block; }
+  .ft h4 { font-weight:400; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#9a9a9a; margin-bottom:24px; }
+  .ft ul { gap:12px; font-size:15px; }
+  .ft .ct li { display:flex; gap:12px; align-items:center; } .ft .ct li::before { content:""; width:16px; height:16px; border-radius:4px; background:#bdbdbd; }
+  .fb { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:var(--gap); padding:24px var(--pad) 32px; border-top:1px solid var(--line); font-size:13px; color:var(--mid); }
+  .fb div { display:grid; gap:6px; }
+
+  /* компактная схема: в кейсе прототип пролистывается за пару движений, а не как целый сайт */
+  :root { --sec:44px; --pad:32px; --gap:16px; }
+  h1 { font-size:40px; } h2 { font-size:34px; margin-bottom:24px; } h3 { font-size:19px; }
+  header { height:64px; } .hero { padding:28px var(--pad) var(--sec); } .hero .ph { height:300px; padding:24px; } .hero .brand { width:240px; }
+  .frame .ph { min-height:220px; } .solid { padding:28px; gap:20px; } .solid h3 { font-size:22px; }
+  .pill { padding:10px 18px; margin-bottom:18px; } ul { gap:8px; } .col h3 { margin-bottom:18px; }
+  .geo { gap:48px; } .geo .lead { margin-bottom:20px; } .geo .btn { margin-top:24px; padding:14px 20px; } .geo .ph { height:240px; }
+  .str .ph { height:140px; } .card { padding:20px; gap:10px; } .card h3 { font-size:17px; }
+  .cases-h { margin-bottom:24px; } .arrows i { width:40px; height:40px; } .case { padding:16px; gap:12px; } .case .ph { height:100px; } .case h3 { font-size:16px; min-height:0; }
+  .step { padding:20px; grid-template-rows:auto 60px auto; gap:14px; }
+  .form .ph { min-height:300px; padding:32px; gap:14px; } .form .ph h2 { font-size:30px; } .fields { gap:8px; } .f { height:44px; } .f.big { height:80px; }
+  .btn { height:44px; } .ft { padding:40px var(--pad) 36px; } .ft h2 { font-size:30px; } .ft .fl { gap:36px; } .ft .fl img { width:200px; height:auto; } .ft h4 { margin-bottom:14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <img class="hlg" src="svg-сайта/logo-header.svg" width="61" height="19" alt="KTK">
+  <nav><span>О нас</span><span>Услуги</span><span>География поставок</span><span>Контакты</span></nav>
+  <span class="btn">Получить расчёт</span>
+</header>
+
+<div class="hero">
+  <div class="l">
+    <h1>Надёжный партнёр<br>в сфере импорта<br>и логистики</h1>
+    <p>Организуем закупку, доставку и таможенное оформление товара <b>от поставщика до вашего склада от 7 дней</b></p>
+    <img class="brand" src="svg-сайта/logo-hero.svg" width="428" height="269" alt="KTK — кор трейд компани">
+  </div>
+  <div class="ph"><i>3D: контейнеры в небе</i><span class="btn dark">Рассчитать доставку</span></div>
+</div>
+
+<section><div class="wrap">
+  <h2>Комплексное ведение ВЭД</h2>
+  <div class="frame">
+    <div class="ph"><i>3D: контейнеровоз</i></div>
+    <div class="solid">
+      <div class="plus"></div>
+      <h3>КТК — команда<br>с опытом <span>более 10 лет</span> в международной логистике и торговле</h3>
+      <p>Полное сопровождение внешнеэкономической деятельности. <b>Вы получаете функционирующий ВЭД-отдел без необходимости найма сотрудников</b></p>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Полный цикл поставки</h2>
+  <div class="cycle">
+    <div class="col">
+      <span class="pill">Что входит в официальную поставку</span>
+      <ul class="check">
+        <li>Поиск и проверка поставщиков</li><li>Организация международных оплат</li><li>Переговоры, контракты, инкотермс</li><li>Контроль качества, инспекции</li>
+        <li>Международная логистика (авиа, авто, ж/д, море)</li><li>Таможенное оформление, сертификация и честный знак</li><li>Отчётность, контроль сроков, комплаенс</li>
+      </ul>
+    </div>
+    <div class="col">
+      <h3><span class="plus" style="background:var(--ink)"></span>Комплексное решение вместо отдельных услуг</h3>
+      <span class="pill lt">Результат:</span>
+      <ul class="dots"><li>Прозрачность и единая зона ответственности</li><li>Снижение издержек и рисков</li><li>Масштабирование вашего бизнеса без увеличения штата</li></ul>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="wrap geo">
+  <div>
+    <h2>География логистики</h2>
+    <p class="lead"><b>Работаем с ключевыми направлениями</b> международной торговли</p>
+    <ul class="dirs"><li>ЮВА</li><li>Россия</li><li>Страны СНГ</li></ul>
+    <span class="btn">Ключевое направление с глубокой проработкой поставщиков</span>
+  </div>
+  <div class="ph"><i>Карта: точки направлений</i></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Сильные стороны КТК</h2>
+  <div class="str">
+    <div class="ph"><i>3D: контейнер KTK на кране</i></div>
+    <div class="card"><i class="ic"></i><h3>Гибкие решения</h3><p>Не подгоняем задачу<br>под типовую схему —<br>выстраиваем решение<br>под конкретную поставку</p></div>
+    <div class="card"><i class="ic"></i><h3>Отработанные схемы поставок</h3><p>Снижаем риски за счёт проверенных контрагентов и отлаженной логистики</p></div>
+    <div class="card"><i class="ic"></i><h3>Контроль каждого этапа</h3><p>Следим за процессом<br>там, где ошибка может стоить сроков и бюджета</p></div>
+    <div class="card"><i class="ic"></i><h3>Прозрачность процесса</h3><p>Вы не остаётесь<br>вне процесса — понимаете,<br>что происходит с поставкой в любой момент</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="cases-h"><h2>Как мы помогаем<br>своим клиентам</h2><div class="arrows"><i></i><i></i></div></div>
+  <div class="cases">
+    <div class="case"><div class="ph"><i>Фото кейса</i></div><h3>Переход с «серого» импорта на официальные поставки фольги для окрашивания волос</h3>
+      <div class="task"><span>Задача:</span><p>Перевести поставки алюминиевой фольги на официальный импорт без роста себестоимости, задержек и остановки поставок</p></div><span class="btn">Смотреть кейс</span></div>
+    <div class="case"><div class="ph"><i>Фото кейса</i></div><h3>Поиск производителя и запуск поставок модулей очистки воды под брендом клиента</h3>
+      <div class="task"><span>Задача:</span><p>Найти полноценную замену японским модулям, которая соответствовала бы техническим требованиям клиента и обеспечила стабильные поставки</p></div><span class="btn">Смотреть кейс</span></div>
+    <div class="case"><div class="ph"><i>Фото кейса</i></div><h3>Как мы сохранили сроки производства, изменив логистику в последний момент</h3>
+      <div class="task"><span>Задача:</span><p>Не допустить срыва производства после того, как согласованный маршрут доставки оказался перегружен перед отправкой груза</p></div><span class="btn">Смотреть кейс</span></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Как строится поставка</h2>
+  <div class="steps">
+    <div class="step"><div class="top"><h3>Заявка</h3><em>[ 1 ]</em></div><div class="ph"></div><p><b>Вы оставляете заявку,</b> менеджер уточняет детали закупки и требования к товару</p></div>
+    <div class="step"><div class="top"><h3>Коммерческое предложение</h3><em>[ 2 ]</em></div><div class="ph"></div><p><b>В течение 2 часов</b> подготовим расчёт стоимости поставки</p></div>
+    <div class="step"><div class="top"><h3>Договор и оплата</h3><em>[ 3 ]</em></div><div class="ph"></div><p>После подписания договора и оплаты <b>начинаем процесс закупки товара</b></p></div>
+    <div class="step"><div class="top"><h3>Доставка по Китаю и консолидация</h3><em>[ 4 ]</em></div><div class="ph"></div><p>Организуем доставку груза <b>до нашего склада в Китае, выполним проверку товара</b> и готовим к последующей отгрузке</p></div>
+    <div class="step"><div class="top"><h3>Таможенное оформление и сертификация</h3><em>[ 5 ]</em></div><div class="ph"></div><p>Таможенная очистка груза, <b>оформление разрешительной документации</b> при необходимости</p></div>
+    <div class="step"><div class="top"><h3>Доставка до клиента</h3><em>[ 6 ]</em></div><div class="ph"></div><p>Доставляем товар <b>в любую точку России</b></p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap form">
+  <div class="ph"><h2>Подготовим решение<br>под вашу задачу</h2><p>Отправьте заявку, и в течение <b>нескольких часов</b> мы подготовим расчёт поставки в нескольких вариантах</p></div>
+  <div class="fields">
+    <div class="f">Как вас зовут?</div>
+    <div class="f">+7 (999) 999-99-99</div>
+    <div class="f sel">Объём груза</div>
+    <div class="f big">Ваш комментарий</div>
+    <span class="btn dark">Получить расчёт</span>
+    <div class="agree">Я даю согласие на обработку персональных данных в соответствии с политикой конфиденциальности</div>
+  </div>
+</div></section>
+
+<footer>
+  <div class="ft">
+    <div class="fl"><h2>Точка роста<br>вашего бизнеса</h2><img src="svg-сайта/logo-footer.svg" width="300" height="140" alt="KTK — кор трейд компани"></div>
+    <div><h4>Компания КТК</h4><ul><li>О нас</li><li>Услуги</li><li>География поставок</li><li>Контакты</li></ul></div>
+    <div><h4>Контакты</h4><ul class="ct"><li>+7 (495) 021-00-30</li><li>info@coretrade.ru</li><li>Москва</li></ul></div>
+    <div><h4>Реквизиты</h4><ul><li>ИНН / КПП: 9706061153 / 770601001</li><li>ОГРН / ОГРНИП: 1267700055787</li></ul></div>
+  </div>
+  <div class="fb">
+    <span>ООО «КорТрейдКомпани»</span>
+    <div><span>Пользовательское соглашение</span><span>Политика конфиденциальности</span></div>
+    <div><span>Политика обработки ПД</span><span>Политика cookie</span></div>
+    <span>Разработка сайта</span>
+  </div>
+</footer>
+
+<script>
+  // типографика: короткие слова не висят в конце строки, тире не уходит в начало
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const nb = t => t.replace(/(^|[\s(«])([А-Яа-яЁёA-Za-z]{1,2}|под|над|вне|для|без|при|про|что|как) +/gi, "$1$2\u00a0");
+  for (let n; (n = w.nextNode());) n.nodeValue = nb(nb(n.nodeValue)).replace(/ +—/g, " —");
+</script>
+</body>
+</html>
