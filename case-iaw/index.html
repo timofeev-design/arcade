@@ -367,7 +367,7 @@
     <button id="snd" type="button" aria-label="Выключить звук" title="Звук"><svg class="ic" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 2h2v3H0zM2 1h1v5H2zM3 0h1v7H3zM5 1h1v1H5zM6 2h1v3H6zM5 5h1v1H5z"/></svg></button><a id="go" href="https://iaw-architects.com/" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h5v1H2zM6 1h1v4H6zM5 1h1v1H5zM4 2h1v1H4zM3 3h1v1H3zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z"/></svg><span>НА САЙТ</span></a><button id="exit"><svg class="ic" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h1v1H0zM1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 5h1v1H5zM6 6h1v1H6zM6 0h1v1H6zM5 1h1v1H5zM4 2h1v1H4zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z"/></svg><span>ВЫЙТИ</span></button></div>
   <div class="side r"></div>
   <div id="bez"><div id="scr">
-    <div id="hud"><span class="bn"><i class="bp">БОСС: </i>КУВАЛДА</span><span class="sc" id="sc"></span><span id="hp"><i></i><i></i><i></i></span></div>
+    <div id="hud"><span class="bn"><i class="bp">БОСС: </i>АРХИЗАВР</span><span class="sc" id="sc"></span><span id="hp"><i></i><i></i><i></i></span></div>
 
     <div class="scene" id="attract">
       <div class="t">
@@ -379,10 +379,10 @@
         </div>
         <div class="press blink">ИГРА ЗАЙМЁТ МИНУТУ</div>
       </div>
-      <canvas id="face" width="106" height="117" class="px"></canvas>
+      <canvas id="face" width="106" height="93" class="px"></canvas>
     </div>
 
-    <div class="scene" id="s1"><div class="stage s1st"><canvas id="boss" width="106" height="117"></canvas><div class="bname">БОСС <b>«КУВАЛДА»</b><br>30&nbsp;ЛЕТ ПРОЕКТОВ, А&nbsp;В&nbsp;СЕТИ ПУСТО</div></div></div>
+    <div class="scene" id="s1"><div class="stage s1st"><canvas id="boss" width="106" height="93"></canvas><div class="bname">БОСС <b>«АРХИЗАВР»</b><br>30&nbsp;ЛЕТ ПРОЕКТОВ&nbsp;— ПОД&nbsp;ХВОСТОМ У&nbsp;ЯЩЕРА</div></div></div>
     <div class="scene" id="s2"><div class="stage"><div class="path" id="path"></div></div></div>
     <div class="scene" id="s3"><div class="stage" id="mapst"></div></div>
     <div class="scene" id="s4"><div class="stage" id="pagest"></div></div>
@@ -498,15 +498,21 @@ if (SOLO) { ["view", "play", "hint", "vig"].forEach(id => $(id).style.display = 
 function steps() { const kEnd = Math.max(vw / (SCR[2] * .82), vh / (SCR[3] * .8)), out = [];
   for (let i = 1; i <= 6; i++) { let k = k0 * Math.pow(kEnd / k0, i / 6); if (k >= 2) k = Math.round(k); out.push(k); } return out; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+function glide(kA, kB, aA, aB, ms) {   // камера: движение считает видеокарта (Web Animations) — на телефоне плавно, даже когда процессор занят
+  const sx = x0 + SC[0] * k0, sy = SC[1] * k0, vig = $("vig"), at = (k, a) => `translate(${fx(a) - SC[0] * k}px,${fy(a) - SC[1] * k}px) scale(${k})`,
+    fx = a => sx + (vw / 2 - sx) * a, fy = a => sy + (vh / 2 - sy) * a, inn = aA < aB, ease = inn ? "cubic-bezier(.3,0,.15,1)" : "cubic-bezier(.55,0,.85,.4)";
+  if (!world.animate) { cam(kB, fx(aB), fy(aB)); vig.style.opacity = Math.min(1, aB * 1.3); return Promise.resolve(); }
+  const fr = []; for (let i = 0; i <= 8; i++) { const u = i / 8, k = kA * Math.pow(kB / kA, u), a = aA + (aB - aA) * u; fr.push({ transform:at(k, a), offset:u }); }   // масштаб по экспоненте: наезд ровный, без «разгона»
+  const an = world.animate(fr, { duration:ms, easing:ease, fill:"forwards" });
+  vig.animate([{ opacity:Math.min(1, aA * 1.3) }, { opacity:Math.min(1, aB * 1.3) }], { duration:ms, easing:ease, fill:"forwards" });
+  return an.finished.then(() => { cam(kB, fx(aB), fy(aB)); vig.style.opacity = Math.min(1, aB * 1.3); an.cancel(); vig.getAnimations().forEach(x => x.cancel()); }, () => {}); }
 async function zoomIn() {
   if (state !== "room") return; state = "busy";
   $("play").style.display = "none"; $("hint").style.display = "none";
-  tone(660, 0, .08); tone(990, .08, .12); await sleep(250);
-  const ks = steps(), sx = x0 + SC[0] * k0, sy = SC[1] * k0;
-  for (let i = 0; i < ks.length; i++) { const a = (i + 1) / ks.length;
-    cam(ks[i], sx + (vw / 2 - sx) * a, sy + (vh / 2 - sy) * a); $("vig").style.opacity = Math.min(1, a * 1.3).toFixed(2);
-    tone(220 * Math.pow(1.19, i), 0, .07, "square", .05); await sleep(110); }
-  await sleep(150); beamIn();
+  tone(660, 0, .08); tone(990, .08, .12); await sleep(60);
+  const ks = steps(); for (let i = 0; i < 6; i++) tone(220 * Math.pow(1.19, i), i * .09, .07, "square", .05);
+  await glide(k0, ks[ks.length - 1], 0, 1, 620);   /* плавный наезд камеры одним движением вместо шести скачков */
+  await sleep(40); beamIn();
 }
 async function beamIn() {
   const beam = $("beam"); beam.style.display = "block"; beam.style.transition = "none"; beam.style.width = "0"; beam.style.height = "2px"; beam.style.opacity = 1;
@@ -526,10 +532,8 @@ async function zoomOut() {
   await sleep(200); beam.style.display = "none";
   if (EMBED) { state = "gone"; parent.postMessage("moov-exit", "*"); return; }
   if (SOLO) { state = "gone"; location.href = "../works/"; return; }
-  const ks = steps().reverse(), sx = x0 + SC[0] * k0, sy = SC[1] * k0; ks.push(k0);
-  for (let i = 0; i < ks.length; i++) { const a = 1 - (i + 1) / ks.length;
-    cam(ks[i], sx + (vw / 2 - sx) * a, sy + (vh / 2 - sy) * a); $("vig").style.opacity = Math.min(1, a * 1.3).toFixed(2);
-    tone(220 * Math.pow(1.19, ks.length - i), 0, .07, "square", .05); await sleep(90); }
+  const ks = steps(); for (let i = 0; i < 6; i++) tone(220 * Math.pow(1.19, 6 - i), i * .08, .07, "square", .05);
+  await glide(ks[ks.length - 1], k0, 1, 0, 480); cam(k0, x0 + SC[0] * k0, SC[1] * k0);
   $("play").style.display = ""; $("hint").style.display = ""; state = "room";
 }
 
@@ -562,8 +566,8 @@ function showScene(id) { document.querySelectorAll(".scene").forEach(e => e.clas
 
 // ---- босс: 4 кадра одного листа — злой, после первого удара, после второго, побеждён ----
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const BF = [1, 2, 3, 4].map(n => { const i = new Image(); i.src = `b${n}.png?v=1`; return i; });
-const CW = 106, CH = 117;   // холст под самый широкий кадр, с запасом под искры
+const BF = [1, 2, 3, 4].map(n => { const i = new Image(); i.src = `b${n}.png?v=2`; return i; });
+const CW = 106, CH = 93;   // холст под самый широкий кадр Архизавра (102×89), с запасом под искры
 function bossDraw(g, f, dx, dy) { const im = BF[f]; g.clearRect(0, 0, CW, CH);
   if (im.complete && im.naturalWidth) g.drawImage(im, Math.round((CW - im.width) / 2) + dx, CH - im.height + dy); }
 // удар: босс остаётся ровно там и того же размера, что на экране задачи (правило для всех автоматов)
@@ -683,7 +687,7 @@ function render() {
   if (sc === 1) renderHow();
   if (sc === 2) renderSite(false);
   if (sc === 3) { const w = $("winst");
-    w.innerHTML = `<div class="win5"><div class="wl"><canvas class="party" width="106" height="117"></canvas><h2>КУВАЛДА ПОБЕЖДЕНА!</h2></div><div class="wr">
+    w.innerHTML = `<div class="win5"><div class="wl"><canvas class="party" width="106" height="93"></canvas><h2>АРХИЗАВР ПОВЕРЖЕН!</h2></div><div class="wr">
       <div class="nums">${NUMS.map(([a, b]) => `<div class="num"><b>${a}</b><span>${b}</span></div>`).join("")}</div>
       <div class="loot">${lootHTML()}<div><i>ПОЛУЧЕН ПРЕДМЕТ</i><b>${LOOT}</b></div></div>
       <div class="btns"><a class="bigbtn r" href="${SITE}/" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h5v1H2zM6 1h1v4H6zM5 1h1v1H5zM4 2h1v1H4zM3 3h1v1H3zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z"/></svg><span>ПЕРЕЙТИ НА САЙТ</span></a><button class="bigbtn g" id="tohall">В ЗАЛ</button></div></div></div>`;
