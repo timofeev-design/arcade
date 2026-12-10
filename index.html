@@ -16,9 +16,7 @@
 <link rel="preload" as="image" href="img/walk-4.webp" fetchpriority="high">
 <link rel="preload" as="image" href="img/walk-5.webp" fetchpriority="high">
 <link rel="preload" as="image" href="img/walk-6.webp" fetchpriority="high">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/press-start-2p-cyrillic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="fonts/fonts.css">
 <style>
   * { box-sizing:border-box; margin:0; }
   html { background:#07040f; }
@@ -895,7 +893,7 @@ const ROOMS = [
   { src:"img/room-puretop.webp",   w:1782, from:4, to:1778, cab:890,  glow:"190,150,255", name:"PURETOP",   kind:"КЛЕЙ" },
   { src:"img/room-mavou-2.webp",     w:1782, from:0, to:1782, cab:890,  glow:"70,120,255",  name:"MAVOU",     kind:"АКСЕССУАРЫ ДЛЯ СОБАК" },
   { src:"img/room-bogutskii.webp", w:1783, from:4, to:1779, cab:890,  glow:"255,40,50",   name:"BOGUTSKII", kind:"КРЕАТИВ" },
-  { src:"img/room-moov.webp?v=2",      w:1781, from:0, to:1781, cab:890,  glow:"200,120,255", name:"MOOV EVENT",kind:"ИВЕНТЫ" },
+  { src:"img/room-moov.webp?v=3",      w:1781, from:0, to:1781, cab:890,  glow:"200,120,255", name:"MOOV EVENT",kind:"ИВЕНТЫ" },
   { src:"img/room-iaw.webp",       w:1782, from:0, to:1782, cab:890,  glow:"255,170,110", name:"IAW",       kind:"АРХИТЕКТУРА" },
   { src:"img/room-lilifit.webp",   w:1783, from:0, to:1783, cab:890,  glow:"255,175,150", name:"LILIFIT",   kind:"ФИТНЕС" },
   { src:"img/room-ktk.webp",       w:1783, from:0, to:1783, cab:890,  glow:"140,255,60",  name:"KTK",       kind:"ЛОГИСТИКА" },
@@ -911,11 +909,15 @@ const HERO_FINAL_OFFSET = -122;   // в финале герой встаёт у 
 const $ = id => document.getElementById(id);
 const world = $("world"), hero = $("hero"), view = $("view");
 
+// ---------- отложенная загрузка: первый экран грузится первым, дальние комнаты и косяки — следом, по одной ----------
+const LATER = [];
+const loadLater = () => { LATER.sort((a, b) => a[2] - b[2]); let k = 0; const next = () => { if (k >= LATER.length) return; const [im, src] = LATER[k++]; im.addEventListener("load", next, { once:true }); im.addEventListener("error", next, { once:true }); im.src = src; }; next(); next(); };
+if (document.readyState === "complete") setTimeout(loadLater, 200); else addEventListener("load", () => setTimeout(loadLater, 200), { once:true });
 // ---------- раскладка мира ----------
 let x = 0; const seams = [], stops = [], spans = [];
 let finX = 0, finCab = 0;
 ROOMS.forEach((r, i) => {
-  const img = new Image(); img.decoding = "async"; img.fetchPriority = i <= 1 ? "high" : "low"; img.src = r.src;
+  const img = new Image(); img.decoding = "async"; img.fetchPriority = i <= 1 ? "high" : "low"; if (i <= 1) img.src = r.src; else LATER.push([img, r.src, i]);   // дальние комнаты — после загрузки страницы, по порядку
   img.style.cssText = `left:${x - r.from}px;width:${r.w}px;height:${IH}px;clip-path:inset(0 ${r.w - r.to}px 0 ${r.from}px)`;
   world.append(img);
   const start = x;
@@ -956,7 +958,7 @@ const overlays = seams.map((s, i) => {
   sl.style.background = `linear-gradient(90deg,transparent,rgba(${ROOMS[i].glow},.22))`;
   const sr = document.createElement("div"); sr.className = "spill";
   sr.style.background = `linear-gradient(90deg,rgba(${ROOMS[i+1].glow},.22),transparent)`;
-  const j = new Image(); j.className = "jamb"; j.src = JAMBS[i].src;
+  const j = new Image(); j.className = "jamb"; if (i === 0) j.src = JAMBS[i].src; else LATER.push([j, JAMBS[i].src, i + .5]);
   view.insertBefore(sl, hero.nextSibling); view.insertBefore(sr, sl.nextSibling); view.insertBefore(j, sr.nextSibling);
   return { s, sl, sr, j, ratio: JAMBS[i].ratio };
 });
@@ -1247,6 +1249,7 @@ function updateSpot(heroX, cam) {
     if (hit) hit.parts.forEach(p => p.classList.add("on"));
     spotOn = hit;
     coinBtn.classList.toggle("show", !!hit); coinBtn.classList.remove("ins"); coinBtn.querySelector(".t").textContent = "ИГРАТЬ";
+    preCase(hit ? hit.i : -1);   // герой у автомата — кейс заранее грузится в фоне, вход без ожидания
     if (hit) { GAME.visit(hit.i); coinRoom = hit.i; const cc = COINC[hit.i]; if (cc) { coinBtn.style.setProperty("--pa", cc[0]); coinBtn.style.setProperty("--pd", cc[1]); } coinBtn.setAttribute("aria-label", "Играть: " + ROOMS[hit.i].name); $("roomTitle").classList.remove("show"); }
   }
   if (!hit) return;
@@ -1427,7 +1430,19 @@ const GAMES = { 1:{ url:"case-puretop/", msg:"moov", name:"PURETOP", scr:[712, 1
   3:{ url:"case-bogutskii/", msg:"bog", name:"BOGUTSKII", scr:[738, 222, 328, 320], whole:true }, 4:{ url:"case-moov/", msg:"moov", name:"MOOV EVENT", scr:[812, 334, 160, 160], whole:true },
   5:{ url:"case-iaw/", msg:"moov", name:"IAW", scr:[758, 178, 270, 420], whole:true }, 6:{ url:"case-lilifit/", msg:"moov", name:"LILIFIT", scr:[772, 192, 236, 372], whole:true },
   7:{ url:"case-ktk/", msg:"moov", name:"KTK", scr:[708, 212, 356, 395], whole:true } };
-let bossOn = false;
+let bossOn = false, pre = null, preT = 0;
+function preCase(room) {
+  clearTimeout(preT); if (pre && pre.room === room) return;
+  if (pre && !pre.used) { removeEventListener("message", pre.on); pre.f.remove(); } pre = null;
+  const G = GAMES[room]; if (!G || bossOn) return;
+  preT = setTimeout(() => {   // постоял у автомата 0,35 с — не грузим кейсы, мимо которых просто прошли
+    const f = document.createElement("iframe"); f.title = "Кейс " + G.name; f.setAttribute("aria-hidden", "true"); f.tabIndex = -1;
+    f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:300;background:transparent;color-scheme:normal;opacity:0;pointer-events:none;visibility:hidden";
+    f.setAttribute("allowtransparency", "true"); f.src = G.url + "?embed=1";
+    const P = pre = { room, f, ready:false, used:false, on:e => { if (e.source === f.contentWindow && e.data === G.msg + "-ready") P.ready = true; } };
+    addEventListener("message", P.on); document.body.append(f);
+  }, 350);
+}
 function bossCase(room = 3) {
   const G = GAMES[room], sEl = window.caseScreens && window.caseScreens[room]; if (!G || !sEl || bossOn) return; bossOn = true; freeze.lock();
   const r = sEl.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -1436,14 +1451,18 @@ function bossCase(room = 3) {
     view.style.transform = `translate(${Math.round((vw / 2 - cx) * a)}px,${Math.round((vh / 2 - cy) * a)}px) scale(${k})`; };
   const hide = v => ["hero", "heroSh", "heroFoot"].forEach(id => { const e = $(id); if (e) e.style.visibility = v; });   // герой стоит перед экраном — на время кейса прячем
   hide("hidden"); coinBtn.style.visibility = "hidden"; view.style.transformOrigin = `${cx}px ${cy}px`;
-  const f = document.createElement("iframe"); f.id = "bossFrame"; f.title = "Кейс " + G.name;
-  f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:300;background:transparent;color-scheme:normal;opacity:0";
-  f.setAttribute("allowtransparency", "true"); f.src = G.url + "?embed=1"; document.body.append(f);
-  let ready = false, zoomed = false; const go = () => { if (!ready || !zoomed) return; f.style.opacity = 1; f.focus(); f.contentWindow.postMessage({ arcadeSound:musicOn }, "*"); f.contentWindow.postMessage(G.msg + "-start", "*"); };
+  clearTimeout(preT); let f, ready = false, zoomed = false;
+  if (pre && pre.room === room && !pre.used) { pre.used = true; removeEventListener("message", pre.on); f = pre.f; ready = pre.ready; pre = null;
+    f.removeAttribute("aria-hidden"); f.tabIndex = 0; f.style.pointerEvents = ""; f.style.visibility = ""; }
+  else { if (pre && !pre.used) { removeEventListener("message", pre.on); pre.f.remove(); } pre = null;
+    f = document.createElement("iframe"); f.title = "Кейс " + G.name;
+    f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:300;background:transparent;color-scheme:normal;opacity:0";
+    f.setAttribute("allowtransparency", "true"); f.src = G.url + "?embed=1"; document.body.append(f); }
+  f.id = "bossFrame"; document.documentElement.style.overscrollBehavior = "none"; const go = () => { if (!ready || !zoomed) return; f.style.opacity = 1; f.focus(); f.contentWindow.postMessage({ arcadeSound:musicOn }, "*"); f.contentWindow.postMessage(G.msg + "-start", "*"); };
   const onMsg = e => { if (e.source !== f.contentWindow) return;
     if (e.data === G.msg + "-ready") { ready = true; go(); }
     if (e.data === G.msg + "-exit") { removeEventListener("message", onMsg); f.remove(); let i = N;
-      const back = () => { i--; if (i > 0) { cam(i / N); setTimeout(back, 90); } else { view.style.transform = ""; coinBtn.style.visibility = ""; hide(""); bossOn = false; freeze.unlock(); } }; back(); } };
+      const back = () => { i--; if (i > 0) { cam(i / N); setTimeout(back, 90); } else { view.style.transform = ""; coinBtn.style.visibility = ""; hide(""); bossOn = false; freeze.unlock(); document.documentElement.style.overscrollBehavior = ""; } }; back(); } };
   addEventListener("message", onMsg);
   let i = 0; const tick = () => { i++; cam(i / N); if (i < N) setTimeout(tick, 110); else { zoomed = true; setTimeout(go, 150); } }; tick();
 }
@@ -2143,7 +2162,7 @@ ROOMS.forEach((r, i) => { const e = mk("div", `left:${RX(i, r.from)}px;width:${r
 // 4в. MOOV: неоновая вывеска на автомате горит и чуть гудит
 (() => {
   const R = 4, [x, y, w, h] = [778, 222, 232, 62];
-  const lit = mk("div", `left:${RX(R, x)}px;top:${y}px;width:${w}px;height:${h}px;background:url(img/room-moov.webp?v=2) ${-x}px ${-y}px no-repeat;mix-blend-mode:screen;image-rendering:pixelated;pointer-events:none`);
+  const lit = mk("div", `left:${RX(R, x)}px;top:${y}px;width:${w}px;height:${h}px;background:url(img/room-moov.webp?v=3) ${-x}px ${-y}px no-repeat;mix-blend-mode:screen;image-rendering:pixelated;pointer-events:none`);
   const gl = stepGlow(100, 36, "120,230,255", [.2, .12, .06, .025]);
   gl.style.cssText = `position:absolute;left:${RX(R, x + w / 2) - 150}px;top:${y + h / 2 - 54}px;width:300px;height:108px;pointer-events:none;image-rendering:pixelated;mix-blend-mode:screen`;
   world.append(gl);
@@ -2195,7 +2214,7 @@ ROOMS.forEach((r, i) => { const e = mk("div", `left:${RX(i, r.from)}px;width:${r
     requestAnimationFrame(loop);
   }
   const cv = mk("canvas", `left:${RX(R, 812)}px;top:334px;width:160px;height:160px;image-rendering:pixelated;pointer-events:none`); cv.width = 80; cv.height = 80; catchGame(cv);
-  const lit = ([x, y, w, h]) => mk("div", `left:${RX(R, x)}px;top:${y}px;width:${w}px;height:${h}px;background:url(img/room-moov.webp?v=2) ${-x}px ${-y}px no-repeat;mix-blend-mode:screen;opacity:0;image-rendering:pixelated;pointer-events:none`);
+  const lit = ([x, y, w, h]) => mk("div", `left:${RX(R, x)}px;top:${y}px;width:${w}px;height:${h}px;background:url(img/room-moov.webp?v=3) ${-x}px ${-y}px no-repeat;mix-blend-mode:screen;opacity:0;image-rendering:pixelated;pointer-events:none`);
   const btn = [[802, 521, 37, 40], [849, 521, 37, 40], [896, 521, 37, 40], [944, 521, 37, 40]].map(lit);
   const PAT = [0, 3, 1, 2, 0, 2, 1, 3, 0, 1, 2, 3, 3, 2, 1, 0], BEAT = 460;
   live.push([R, t => {
@@ -2944,7 +2963,7 @@ let openIntro = () => {}, leaveIntro = () => {};
     v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.autoplay = true; v.preload = "auto";
     v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true"); v.className = "live";
     v.addEventListener("playing", () => v.classList.add("on"));
-    v.src = "img/intro-room.mp4?v=1";
+    v.src = "img/intro-room.mp4?v=2";
     room.insertBefore(v, room.firstElementChild.nextSibling);
     const p = v.play(); if (p && p.catch) p.catch(() => {});
   };
