@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PURETOP — кейс · Неоновая аркада</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="preload" href="../fonts/press-start-2p-cyrillic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../fonts/fonts.css">
 <style>
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { margin:0; height:100%; background:#07040f; overflow:hidden; overscroll-behavior:none; font-family:"Press Start 2P", monospace; color:#07040f; }
@@ -447,9 +446,9 @@ const HOW = [
   { n:"КОНЦЕПТЫ", subs:[1, 2, 3].map(n => [String(n), { shot:`c_${n}_hero.webp?v=3`, label:"Концепт " + n }]), tx:"Потом концепты главной. Переключай 1, 2 и 3: выбрали первый, с логотипом во всю ширину экрана." },
   { n:"ДИЗАЙН", subs:[["ГЛАВНАЯ", "main"], ["КОМПАНИЯ", "about"], ["ПАРТНЁРАМ", "partners"], ["КАТАЛОГ", "catalog"], ["КАРТОЧКА", "product"], ["ГДЕ КУПИТЬ", "where"], ["КОНТАКТЫ", "contacts"]].map(([n, k]) => [n, { shot:`de_${k}.webp`, label:"Дизайн: " + n.toLowerCase() }]), tx:"Дальше дизайн. У каждого клея свой цвет этикетки, и тот же цвет у его карточки на сайте." },
   { n:"ФИШКИ", feat:true, subs:[
-    ["ОБЛАСТИ", { img:"f_areas.mp4?v=2", imgm:"f_areas_m.mp4?v=2", feat:true, label:"Области применения: вкладки и цвет карточки", tx:"Области применения сделал вкладками. Переключаешь область — меняется набор продуктов. Нажимаешь на продукт — карточка перекрашивается в цвет его этикетки." }],
-    ["ГРУЗОВИК", { img:"f_truck.mp4?v=2", imgm:"f_truck_m.mp4?v=2", feat:true, label:"Грузовик подъезжает в блоке про партнёрскую сеть", tx:"В блоке про партнёрскую сеть подъезжает грузовик, когда до него долистываешь. Сразу понятно: клей доедет до партнёра." }],
-    ["СЕРТИФИКАТЫ", { img:"f_certs.mp4?v=2", imgm:"f_certs_m.mp4?v=2", feat:true, label:"Свидетельства выезжают из папок", tx:"Документы лежат в папках, как в архиве. Нажимаешь на папку — и свидетельство выезжает из неё." }] ] } ];
+    ["ОБЛАСТИ", { img:"f_areas.mp4?v=3", imgm:"f_areas_m.mp4?v=3", feat:true, label:"Области применения: вкладки и цвет карточки", tx:"Области применения сделал вкладками. Переключаешь область — меняется набор продуктов. Нажимаешь на продукт — карточка перекрашивается в цвет его этикетки." }],
+    ["ГРУЗОВИК", { img:"f_truck.mp4?v=3", imgm:"f_truck_m.mp4?v=3", feat:true, label:"Грузовик подъезжает в блоке про партнёрскую сеть", tx:"В блоке про партнёрскую сеть подъезжает грузовик, когда до него долистываешь. Сразу понятно: клей доедет до партнёра." }],
+    ["СЕРТИФИКАТЫ", { img:"f_certs.mp4?v=3", imgm:"f_certs_m.mp4?v=3", feat:true, label:"Свидетельства выезжают из папок", tx:"Документы лежат в папках, как в архиве. Нажимаешь на папку — и свидетельство выезжает из неё." }] ] } ];
 const SITE_TX = "На сайте 21 страница: главная, каталог, 15 карточек клея, компания, партнёрская программа, «Где купить» и контакты. Нажми на любую ветку, и откроется страница.";
 const LOOT = "ВЕДРО КЛЕЯ", LOOT_ID = "puretop-bucket";
 const lootHTML = () => `<img src="loot.png?v=1" alt="" style="height:48px">`;
@@ -493,7 +492,8 @@ const EMBED = /[?&]embed/.test(location.search);
 if (EMBED) { ["view", "play", "hint", "vig"].forEach(id => $(id).style.display = "none");
   document.documentElement.style.background = document.body.style.background = "transparent"; state = "busy";
   addEventListener("message", e => { if (e.data === "moov-start" && state === "busy") beamIn(); });
-  parent.postMessage("moov-ready", "*"); }
+  (() => { let sent = false; const go = () => { if (sent) return; sent = true; parent.postMessage("moov-ready", "*"); };   /* «готов» — когда загрузились картинки и шрифты: вход идёт без рывков */
+    const wait = () => (document.fonts ? document.fonts.ready : Promise.resolve()).then(go, go); document.readyState === "complete" ? wait() : addEventListener("load", wait, { once:true }); setTimeout(go, 3000); })(); }
 // режим «без игры»: кейс открывается сразу, без комнаты; «Выйти» возвращает к списку работ
 const SOLO = /[?&]solo/.test(location.search);
 if (SOLO) { ["view", "play", "hint", "vig"].forEach(id => $(id).style.display = "none"); state = "busy";
@@ -1314,6 +1314,17 @@ function ptPlace(ln, cv, hx) {   // до 820 px надпись «ВЕДРО 2/3�
   $("play").addEventListener("click", () => { if (!document.fullscreenElement && de.requestFullscreen) de.requestFullscreen({ navigationUI:"hide" }).catch(() => {}); });
   $("exit").addEventListener("click", () => { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); });
   document.addEventListener("fullscreenchange", () => setTimeout(() => dispatchEvent(new Event("resize")), 120));
+})();
+</script>
+<style id="no-pull">html, body { overscroll-behavior:none; }</style>
+<script id="no-pull-js">   /* телефон: страница кейса не тянется и не прокручивается — адресная строка не выезжает; прокрутка остаётся только у блоков, которым она нужна */
+(() => { let sx = 0, sy = 0;
+  const canScroll = (el, dx, dy) => { for (; el && el !== document.body && el !== document.documentElement; el = el.parentElement) { const cs = getComputedStyle(el);
+      if (dy && /(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) { if ((dy > 0 && el.scrollTop > 0) || (dy < 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1)) return true; }
+      if (dx && /(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1) { if ((dx > 0 && el.scrollLeft > 0) || (dx < 0 && el.scrollLeft + el.clientWidth < el.scrollWidth - 1)) return true; } } return false; };
+  addEventListener("touchstart", e => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive:true });
+  addEventListener("touchmove", e => { if (e.touches.length !== 1) return; const t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    const ax = Math.abs(dx) > Math.abs(dy); if (!canScroll(e.target, ax ? dx : 0, ax ? 0 : dy) && e.cancelable) e.preventDefault(); }, { passive:false });
 })();
 </script>
 </body>

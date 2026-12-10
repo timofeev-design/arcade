@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LILIFIT — кейс · Неоновая аркада</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="preload" href="../fonts/press-start-2p-cyrillic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../fonts/fonts.css">
 <style>
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { margin:0; height:100%; background:#07040f; overflow:hidden; overscroll-behavior:none; font-family:"Press Start 2P", monospace; color:#07040f; }
@@ -487,7 +486,8 @@ const EMBED = /[?&]embed/.test(location.search);
 if (EMBED) { ["view", "play", "hint", "vig"].forEach(id => $(id).style.display = "none");
   document.documentElement.style.background = document.body.style.background = "transparent"; state = "busy";
   addEventListener("message", e => { if (e.data === "moov-start" && state === "busy") beamIn(); });
-  parent.postMessage("moov-ready", "*"); }
+  (() => { let sent = false; const go = () => { if (sent) return; sent = true; parent.postMessage("moov-ready", "*"); };   /* «готов» — когда загрузились картинки и шрифты: вход идёт без рывков */
+    const wait = () => (document.fonts ? document.fonts.ready : Promise.resolve()).then(go, go); document.readyState === "complete" ? wait() : addEventListener("load", wait, { once:true }); setTimeout(go, 3000); })(); }
 // режим «без игры»: кейс открывается сразу, без комнаты; «Выйти» возвращает к списку работ
 const SOLO = /[?&]solo/.test(location.search);
 if (SOLO) { ["view", "play", "hint", "vig"].forEach(id => $(id).style.display = "none"); state = "busy";
@@ -851,6 +851,17 @@ function skinScene(g, W, H, t) {
       const t = document.createElement("i"); t.className = "trunk"; const y1 = a.getBoundingClientRect().bottom - r.top, y2 = z.getBoundingClientRect().top - r.top + z.offsetHeight / 2;
       t.style.top = y1 + "px"; t.style.height = y2 - y1 + "px"; tree.prepend(t); }); });
   new MutationObserver(fix).observe(document.body, { childList:true, subtree:true }); fix(); })();
+</script>
+<style id="no-pull">html, body { overscroll-behavior:none; }</style>
+<script id="no-pull-js">   /* телефон: страница кейса не тянется и не прокручивается — адресная строка не выезжает; прокрутка остаётся только у блоков, которым она нужна */
+(() => { let sx = 0, sy = 0;
+  const canScroll = (el, dx, dy) => { for (; el && el !== document.body && el !== document.documentElement; el = el.parentElement) { const cs = getComputedStyle(el);
+      if (dy && /(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) { if ((dy > 0 && el.scrollTop > 0) || (dy < 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1)) return true; }
+      if (dx && /(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1) { if ((dx > 0 && el.scrollLeft > 0) || (dx < 0 && el.scrollLeft + el.clientWidth < el.scrollWidth - 1)) return true; } } return false; };
+  addEventListener("touchstart", e => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive:true });
+  addEventListener("touchmove", e => { if (e.touches.length !== 1) return; const t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    const ax = Math.abs(dx) > Math.abs(dy); if (!canScroll(e.target, ax ? dx : 0, ax ? 0 : dy) && e.cancelable) e.preventDefault(); }, { passive:false });
+})();
 </script>
 </body>
 </html>
