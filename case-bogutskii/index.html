@@ -334,7 +334,7 @@
     <div class="stick" aria-hidden="true"><div class="base"></div><div class="rod"><div class="ball"></div></div></div>
     <div class="deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="pspace"></div>
-    <div id="dev" class="off" role="group" aria-label="Версия сайта"><button class="on" data-d="pc">🖥<span class="lb"> ПК</span></button><button data-d="ph">📱<span class="lb"> ТЕЛЕФОН</span></button></div>
+    <div id="dev" class="off" role="group" aria-label="Версия сайта"><button class="on" data-d="pc" aria-label="ПК"><svg class="di" viewBox="0 0 11 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h11v1H0zM0 1h1v6H0zM10 1h1v6h-1zM0 6h11v1H0zM2 2h7v3H2zM5 7h1v2H5zM3 9h5v1H3z"/></svg><span class="lb">ПК</span></button><button data-d="ph" aria-label="Телефон"><svg class="di" viewBox="0 0 7 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 0h5v1H1zM0 1h1v9H0zM6 1h1v9H6zM1 10h5v1H1zM2 2h3v5H2zM3 8h1v1H3z"/></svg><span class="lb">ТЕЛЕФОН</span></button></div>
     <button id="prev"><svg class="ic" viewBox="0 0 5 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v9H4zM3 1h1v7H3zM2 2h1v5H2zM1 3h1v3H1zM0 4h1v1H0z"/></svg><span>НАЗАД</span></button><button id="next"><span>ИГРАТЬ</span><svg class="ic" viewBox="0 0 5 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h1v9H0zM1 1h1v7H1zM2 2h1v5H2zM3 3h1v3H3zM4 4h1v1H4z"/></svg></button>
   </div>
 </div>
@@ -509,7 +509,7 @@ addEventListener("pointermove", e => { mx = e.clientX; my = e.clientY; });
 addEventListener("pointerdown", e => { mx = e.clientX; my = e.clientY; });
 
 function showAttract() {
-  stopAnims(); sc = -1; showScene("attract"); $("hud").classList.remove("on"); $("cap").classList.remove("on");
+  stopAnims(); sc = -1; clearTimeout(capT); capT = null; cutDone = null; clearInterval(typer); $("cap").classList.remove("mid", "wait");   /* быстрый возврат: отложенная реплика клиента не всплывает поверх заставки */ showScene("attract"); $("hud").classList.remove("on"); $("cap").classList.remove("on");
   $("dev").classList.add("off"); $("next").innerHTML = lab("ИГРАТЬ"); $("prev").disabled = true; $("go").href = SITE + "/";
   requestAnimationFrame(fitFace);
   loopRaf(t => {
@@ -630,7 +630,7 @@ function render() {
     w.innerHTML = `<div class="win5"><div class="wl"><canvas class="party" width="48" height="40"></canvas><h2>БОСС «РАЗБРОС» ПОБЕЖДЁН!</h2></div><div class="wr">
       <div class="nums">${NUMS.map(([a, b]) => `<div class="num"><b>${a}</b><span>${b}</span></div>`).join("")}</div>
       <div class="loot"><canvas width="15" height="21" style="width:30px;height:42px"></canvas><div><i>ПОЛУЧЕН ПРЕДМЕТ</i><b>${LOOT}</b></div></div>
-      <div class="btns"><a class="bigbtn r" href="${SITE}/" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h5v1H2zM6 1h1v4H6zM5 1h1v1H5zM4 2h1v1H4zM3 3h1v1H3zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z"/></svg><span>ПЕРЕЙТИ НА САЙТ</span></a><button class="bigbtn g" id="tohall">В ЗАЛ</button></div></div></div>`;
+      <div class="btns"><a class="bigbtn r tg" href="${"https://t.me/wauhau?text=" + encodeURIComponent("Привет, Михаил! Я Player 2, посмотрел кейс BOGUTSKII. Хочу так же: ")}" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M6 0h1v1H6zM4 1h3v1H4zM2 2h4v1H2zM0 3h5v1H0zM2 4h3v1H2zM2 5h2v1H2zM2 6h1v1H2z"/></svg><span>ХОЧУ ТАК ЖЕ</span></a><button class="bigbtn g" id="tohall">В ЗАЛ</button></div></div></div>`;
     w.querySelector("a").onclick = e => e.stopPropagation();
     w.querySelector("#tohall").onclick = e => { e.stopPropagation(); zoomOut(); };
     star(w.querySelector(".loot canvas")); { const pc = w.querySelector(".party"); fitPix(pc, w.parentElement.clientWidth * .6, w.parentElement.clientHeight * .34); loopRaf(t => drawBoss(pc, t, 0, { orbit:0, done:5, dead:true })); } burst(); say(CLIENT, REVIEW); winFit(); requestAnimationFrame(winFit);
@@ -663,7 +663,7 @@ function burst() { const cv = $("burst"), s = $("scr"); cv.width = Math.round(s.
 function hit() { tone(140, 0, .12, "square", .09, 60); tone(880, 0, .05, "square", .05);
   const cv = $("boss"); cv.classList.remove("hit"); void cv.offsetWidth; cv.classList.add("hit");
   const hpEl = [...$("hp").children][3 - sc - 1]; if (hpEl) hpEl.classList.add("off"); }
-let cutDone = null, cutT = null;
+let cutDone = null, cutT = null, capT = null;
 function hitCut(f, then) {   // удар: босс вспыхивает белым, дёргается, один кейс встаёт в ровный ряд; третий удар — все кейсы по местам
   tone(140, 0, .12, "square", .09, 60); tone(880, 0, .05, "square", .05);
   const hpEl = [...$("hp").children][3 - sc - 1]; if (hpEl) hpEl.classList.add("off");
@@ -785,6 +785,555 @@ HOW.push({ n:"ФИШКИ", feat:true, subs:[["ИМЯ", {"img": "f_name.webp", "l
       const t = document.createElement("i"); t.className = "trunk"; const y1 = a.getBoundingClientRect().bottom - r.top, y2 = z.getBoundingClientRect().top - r.top + z.offsetHeight / 2;
       t.style.top = y1 + "px"; t.style.height = y2 - y1 + "px"; tree.prepend(t); }); });
   new MutationObserver(fix).observe(document.body, { childList:true, subtree:true }); fix(); })();
+</script>
+<style id="quiet">   /* пробная тихая навигация: работа крупно, кнопки и текст не спорят с ней */
+.sv { flex-direction:column; gap:10px; }
+.how .hsite .sv .bigv { height:auto !important; flex:1; min-height:0; }
+.sv > .win, .sv > .phone { height:auto; flex:1; min-height:0; }
+.pager { flex:none; display:flex; align-items:center; gap:10px; width:min(100%, 440px); }
+.pager button { font:inherit; font-size:12px; line-height:1; width:46px; height:34px; display:flex; align-items:center; justify-content:center; padding:0; background:#07040f; color:#07040f; border:0; box-shadow:0 0 0 2px #07040f; cursor:pointer; flex:none; }
+.pager button:hover:not(:disabled) { background:#ff3c4c; }
+.pager button:disabled { opacity:.3; cursor:default; }
+.pager button:focus-visible { outline:2px solid #ff3c4c; outline-offset:3px; }
+.pager .pn { flex:1; min-width:0; text-align:center; font-size:9px; line-height:1.4; color:#d9d2ff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pager .pn b { font-weight:normal; color:#ff3c4c; } .pager .pn i { font-style:normal; color:#7d7499; margin-left:10px; }
+.tree .th { display:none; }
+@media (max-width:820px) {
+  .site .tree { display:none !important; }
+  .site, .how .hsite { grid-template-columns:minmax(0, 1fr) !important; grid-template-rows:minmax(0, 1fr) !important; }
+}
+@media (min-width:821px) {
+  .site, .how .hsite { grid-template-columns:minmax(140px, 180px) minmax(0, 1fr) minmax(140px, 180px) !important; }
+  .site .tree { gap:2px !important; justify-content:center !important; }
+  .site .tree .th { display:block; font-size:8px; line-height:1.4; color:#7d7499; padding:0 10px 8px; }
+  .site .tree .tb { background:none !important; box-shadow:none !important; color:#6b6560 !important; font-size:10px !important; line-height:1.4; padding:7px 10px 7px 22px !important; margin-left:0 !important; transition:background-color .15s, color .15s; }
+  .site .tree .tb.kid { padding-left:34px !important; }
+  .site .tree .tb::before { content:""; position:absolute; left:10px !important; top:50%; width:6px !important; height:6px !important; translate:0 -50%; background:#ff3c4c !important; opacity:0; }
+  .site .tree .tb.kid::before { left:22px !important; }
+  .site .tree .tb.on::before { opacity:1; }
+  .site .tree .tb:hover { color:#fff !important; background:rgba(255, 60, 76, .1) !important; }
+  .site .tree .tb.on { color:#ff3c4c !important; background:rgba(255, 60, 76, .14) !important; }
+  .site .tree .tb small { color:#7d7499 !important; font-size:8px; margin-top:3px; }
+  .site .tree .tb:focus-visible { outline:2px solid #ff3c4c; outline-offset:-2px; }
+  .site .tree .trunk { display:none; }
+  .site .tree .tot { padding:8px 10px 0; font-size:9px; }
+}
+@media (max-width:820px) {
+  .how { gap:10px !important; }
+  .how .tabs { flex-wrap:nowrap !important; justify-content:safe center !important; overflow-x:auto; scrollbar-width:none; gap:6px !important; padding:2px 2px 3px; margin:0 -2px; }
+  .how .tabs::-webkit-scrollbar { display:none; }
+  .how .tabs > button { flex:none; font-size:8px !important; padding:7px 9px !important; }
+  .pager { width:100%; }
+}
+#cap.clip .tx { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+#cap.clip.open .tx { display:block; -webkit-line-clamp:unset; overflow:visible; }
+#cap .more { display:none; font:inherit; font-size:8px; line-height:1; margin-top:8px; padding:6px 8px; background:none; color:#ff3c4c; border:0; box-shadow:0 0 0 2px #151515; cursor:pointer; }
+#cap .more:hover { background:#211b33; }
+#cap.clip.over .more { display:inline-flex; align-items:center; }
+@media (prefers-reduced-motion: reduce) { .site .tree .tb { transition:none; } }
+</style>
+<script id="quiet-js">
+(() => {
+  const name = b => (b.childNodes[0] ? b.childNodes[0].textContent : b.textContent).trim();
+  const upd = site => { const pg = site.querySelector(".pager"); if (!pg) return; const b = [...site.querySelectorAll(".tree .tb")], k = Math.max(0, b.findIndex(x => x.classList.contains("on")));
+    const nm = b[k] ? name(b[k]).replace(/^(КОНЦЕПТ)\s*\d+$/, "$1") : "", ct = `${k + 1} / ${b.length}`, B = pg.querySelector("b"), I = pg.querySelector("i");
+    const sp = t => t.replace(/\s+/g, " "); if (sp(B.textContent) !== sp(nm)) B.textContent = nm; if (sp(I.textContent) !== sp(ct)) I.textContent = ct;   // сравниваем без учёта неразрывных пробелов: их расставляет типограф сайта
+    const pv = pg.querySelector(".pv"), nx = pg.querySelector(".nx"); if (pv.disabled !== (k === 0)) pv.disabled = k === 0; if (nx.disabled !== (k === b.length - 1)) nx.disabled = k === b.length - 1; };
+  const nudge = sv => { if (sessionStorage.getItem("pgNudge") || matchMedia("(prefers-reduced-motion: reduce)").matches || innerWidth >= 1200) return; sessionStorage.setItem("pgNudge", "1");
+    const w = sv.firstElementChild; setTimeout(() => w && w.animate([{ transform:"translateX(0)" }, { transform:"translateX(-22px)" }, { transform:"translateX(0)" }], { duration:700, easing:"cubic-bezier(.22,1,.36,1)" }), 900); };
+  const build = () => document.querySelectorAll(".site").forEach(site => {
+    const sv = site.querySelector(".sv"), tree = site.querySelector(".tree"); if (!sv || !tree) return;
+    const btns = () => [...tree.querySelectorAll(".tb")]; if (btns().length < 2) return;
+    if (site.querySelector(".pager")) return upd(site);
+    if (!tree.querySelector(".th")) { const th = document.createElement("div"); th.className = "th"; th.textContent = "СТРАНИЦЫ · " + btns().length; tree.prepend(th); }
+    const pg = document.createElement("div"); pg.className = "pager";
+    pg.innerHTML = `<button class="pv" aria-label="Предыдущая страница">‹</button><span class="pn" aria-live="polite"><b></b><i></i></span><button class="nx" aria-label="Следующая страница">›</button>`;
+    pg.addEventListener("click", e => e.stopPropagation());
+    const go = d => { const b = btns(), k = b.findIndex(x => x.classList.contains("on")), n = k + d; if (k < 0 || n < 0 || n >= b.length) return false; b[n].click(); return true; };
+    site._go = go; pg.querySelector(".pv").onclick = () => go(-1); pg.querySelector(".nx").onclick = () => go(1);
+    let tx = null, ty = 0;   // свайп по окну влево-вправо листает страницы
+    sv.addEventListener("touchstart", e => { const t = e.touches[0]; tx = t.clientX; ty = t.clientY; }, { capture:true, passive:true });
+    sv.addEventListener("touchend", e => { if (tx === null) return; const t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty; tx = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) go(dx < 0 ? 1 : -1); }, { capture:true, passive:true });
+    sv.append(pg); upd(site); nudge(sv); });
+  new MutationObserver(build).observe(document.body, { childList:true, subtree:true, attributes:true, attributeFilter:["class"] }); build();
+  addEventListener("keydown", e => { if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return; if (typeof state !== "undefined" && state !== "inside") return;
+    if (document.querySelector("#zoom.on")) return; const site = [...document.querySelectorAll(".site")].find(s => s.offsetParent && s._go); if (!site) return;
+    if (site._go(e.key === "ArrowRight" ? 1 : -1)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);   // на краях стрелка работает как раньше: следующий этап
+  // подпись: две строки и кнопка «Читать»
+  const cap = document.getElementById("cap"), box = cap.querySelector(".tx").parentElement, more = document.createElement("button");
+  more.className = "more"; more.type = "button"; more.textContent = "ЧИТАТЬ"; box.append(more);
+  more.addEventListener("click", e => { e.stopPropagation(); const o = cap.classList.toggle("open"); more.textContent = o ? "СКРЫТЬ" : "ЧИТАТЬ"; });
+  const _say = say;
+  say = function () { cap.classList.remove("clip", "open", "over"); more.textContent = "ЧИТАТЬ";
+    const r = _say.apply(this, arguments), on = (sc === 1 || sc === 2) && !cap.classList.contains("mid"); cap.classList.toggle("clip", on); if (on) { const t = cap.querySelector(".tx"); cap.classList.toggle("over", t.scrollHeight > t.clientHeight + 2); document.documentElement.style.setProperty("--caph", cap.offsetHeight + 24 + "px"); } return r; };
+})();
+</script>
+<style id="mob3">   /* ПРОТОТИП телефона и вертикального планшета v3: работа крупно, интерфейс тонкий */
+@media (max-width:820px) {
+  /* тёмный экран вплотную к шапке; сверху в рамке — название этапа, клей стекает в эту же полосу рамки и в экран не заходит */
+  #bez { margin-top:0 !important; padding:22px 6px 6px !important; position:relative; }
+  #bez::before { content:attr(data-stage); position:absolute; left:10px; top:0; height:22px; display:flex; align-items:center; font-size:8px; letter-spacing:.08em; color:#151515; pointer-events:none; }
+  #mq::after { top:100% !important; right:18px !important; width:30px !important; height:22px !important; }
+  #hud { display:none !important; }
+  .stage { top:0 !important; padding:6px !important; }
+  /* шаги: четыре одинаковые кнопки на всю ширину */
+  .how { gap:6px !important; }
+  .how > .tabs { display:grid !important; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:4px !important; overflow:visible !important; margin:0 !important; padding:2px !important; }
+  .how > .tabs > button { height:36px; font-size:8px !important; line-height:1 !important; padding:0 4px !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* окно без рамок: только плашка со страницей и сам макет */
+  .site { gap:0 !important; }
+  .sv { position:relative; gap:0 !important; justify-content:flex-start !important; }
+  .sv .win { aspect-ratio:auto !important; width:100% !important; height:100% !important; max-width:none !important; box-shadow:none !important; }
+  .sv .win > .bar { display:none !important; }
+  .sv > .win, .sv .bigv { flex:1; min-height:0; width:100%; }
+  .sv > .phone { padding:0 !important; box-shadow:none !important; background:none !important; } .sv > .phone::before { display:none !important; }
+  .bigv .feat > img, .bigv .feat > video { box-shadow:none !important; }
+  .pager { order:-1; width:100% !important; max-width:none !important; height:28px; flex:none; justify-content:center; gap:0 !important; background:#151515; }
+  .pager .pn { flex:none !important; font-size:8px !important; } .pager .pn b { color:#fff !important; } .pager .pn i { color:#6b6560 !important; }
+  .pager button { position:absolute; top:calc(50% + 14px); translate:0 -50%; z-index:7; width:30px !important; height:52px !important; background:rgba(7, 4, 15, .72) !important; color:#fff !important; box-shadow:none !important; font-size:14px !important; }
+  .pager .pv { left:0; } .pager .nx { right:0; }
+  .pager button:disabled { visibility:hidden; }
+  .sv > .zbtn { top:38px !important; right:8px !important; }
+  .bigv .zbtn { top:8px !important; right:8px !important; }
+  /* подпись: мельче и ниже */
+  #cap.clip { padding:7px 9px !important; gap:0 !important; }
+  #cap.clip img, #cap.clip .who { display:none !important; }
+  #cap.clip .tx { font-size:12px !important; line-height:1.45 !important; -webkit-line-clamp:2 !important; padding-right:64px; }
+  #cap.clip.open .tx { padding-right:0; }
+  #cap.clip .more { position:absolute; right:7px; top:7px; margin:0 !important; }
+  #cap.clip.open .more { position:static; margin-top:6px !important; }
+  /* увеличенный вид: тоже листается */
+  #zoom .zp { position:fixed; top:50%; translate:0 -50%; z-index:3; width:36px; height:60px; display:flex; align-items:center; justify-content:center; padding:0; font:inherit; font-size:16px; color:#fff; background:rgba(21, 21, 21, .9); border:0; cursor:pointer; }
+  #zoom .zp.l { left:0; } #zoom .zp.r { right:0; } #zoom .zp[hidden] { display:none; }
+  #zoom .zl { position:absolute; left:10px; top:0; height:60px; display:flex; align-items:center; font-size:9px; color:#fff; }
+}
+</style>
+<script id="mob3-js">
+(() => { const mq = matchMedia("(max-width:820px)"), bez = document.getElementById("bez");
+  const active = () => [...document.querySelectorAll(".site")].find(s => s.offsetParent && s._go);
+  const media = site => site && site.querySelector(".sv .vp img, .sv .feat video, .sv .feat img, .sv .bigv > img, .sv .pg img");
+  const z = document.getElementById("zoom"), zi = z && z.querySelector(".zi");
+  const fill = () => { const site = active(), m = media(site); if (!m || !zi) return; const src = m.currentSrc || m.src;
+    zi.innerHTML = m.tagName === "VIDEO" ? `<video src="${src}" muted loop autoplay playsinline></video>` : `<img src="${src}" alt="${m.alt || ""}">`; zi.scrollTop = 0; navUpd(); };
+  let zl, zpl, zpr; const navUpd = () => { if (!zl) return; const site = active(), pn = site && site.querySelector(".pager .pn"), b = site ? [...site.querySelectorAll(".tree .tb")] : [], k = b.findIndex(x => x.classList.contains("on"));
+    zl.textContent = pn ? (pn.querySelector("b").textContent + " · " + pn.querySelector("i").textContent).replace(/\s+/g, " ") : ""; zpl.hidden = !site || k <= 0; zpr.hidden = !site || k >= b.length - 1; };
+  if (z) { zl = document.createElement("div"); zl.className = "zl"; zpl = document.createElement("button"); zpl.className = "zp l"; zpl.textContent = "‹"; zpl.setAttribute("aria-label", "Предыдущая страница");
+    zpr = document.createElement("button"); zpr.className = "zp r"; zpr.textContent = "›"; zpr.setAttribute("aria-label", "Следующая страница"); z.append(zl, zpl, zpr);
+    const zgo = d => { const site = active(); if (site && site._go(d)) setTimeout(fill, 150); };
+    zpl.addEventListener("click", e => { e.stopPropagation(); zgo(-1); }); zpr.addEventListener("click", e => { e.stopPropagation(); zgo(1); });
+    let tx = null, ty = 0; zi.addEventListener("touchstart", e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive:true });
+    zi.addEventListener("touchend", e => { if (tx === null) return; const t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty; tx = null; if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) zgo(dx < 0 ? 1 : -1); }, { passive:true });
+    new MutationObserver(() => { if (z.classList.contains("on")) navUpd(); }).observe(z, { attributes:true, attributeFilter:["class"] }); }
+  const zicon = '<svg class="zic" viewBox="0 0 12 12" width="12" height="12" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 0h4v1H3zM2 1h1v1H2zM7 1h1v1H7zM1 2h1v4H1zM8 2h1v4H8zM2 6h1v1H2zM7 6h1v1H7zM3 7h4v1H3zM8 8h2v2H8zM9 9h2v2H9zM10 10h2v2h-2z"/></svg><span class="zt">УВЕЛИЧИТЬ</span>';
+  const sync = () => { const st = state === "inside" && sc >= 0 && NAMES[sc] ? NAMES[sc] : ""; if (bez.dataset.stage !== st) bez.dataset.stage = st;
+    if (!mq.matches) return;
+    document.querySelectorAll(".how > .tabs > button").forEach(b => { const t = b.textContent.replace(/^\d+\.\s*/, ""); if (t !== b.textContent) b.textContent = t; });
+    document.querySelectorAll("#mapst .sv").forEach(sv => { if (sv.querySelector(":scope > .zbtn")) return; const b = document.createElement("button"); b.className = "zbtn"; b.innerHTML = zicon; b.setAttribute("aria-label", "Увеличить");
+      b.onclick = e => { e.stopPropagation(); fill(); z.classList.add("on"); }; sv.append(b); }); };
+  new MutationObserver(sync).observe(document.body, { childList:true, subtree:true }); sync();
+})();
+</script>
+<style id="mob4">   /* ПРОТОТИП v4, до 820 px: кнопки одной высоты, этап по центру рамки, персонажи говорят, лавандовые стрелки и лупа */
+@media (max-width:820px) {
+  /* шапка: «На сайт» вровень с «Выйти» и звуком (32 px вместе с тенью) */
+  #go { height:29px !important; margin-bottom:3px; padding-top:0 !important; padding-bottom:0 !important; display:inline-flex; align-items:center; }
+  /* полоса рамки толще, этап по центру */
+  #bez { padding-top:28px !important; }
+  #bez::before { left:0 !important; right:0; height:28px !important; justify-content:center; font-size:10px !important; letter-spacing:.12em !important; }
+  /* кнопки шагов и нижние — одна высота 32 px */
+  .how > .tabs > button { height:32px !important; }
+  #panel { align-items:center; }
+  #dev button, #prev, #next { height:32px !important; min-height:0 !important; }
+  #next { font-size:11px !important; } #prev { font-size:8px !important; }
+  /* подпись: говорит персонаж — аватар, имя, текст целиком, мельче */
+  #cap.clip { padding:7px 9px !important; gap:8px !important; cursor:default; align-items:flex-start; }
+  #cap.clip img { display:block !important; width:30px !important; height:30px !important; }
+  #cap.clip .who { display:block !important; font-size:7px !important; margin-bottom:3px !important; }
+  #cap.clip .tx, #cap.clip.open .tx { display:block !important; -webkit-line-clamp:unset !important; overflow:visible !important; font-size:11px !important; line-height:1.4 !important; padding-right:0 !important; }
+  #cap .more { display:none !important; }
+  /* стрелки и лупа — лавандовые, как выбранная кнопка */
+  .pager button { background:#ff3c4c !important; color:#07040f !important; }
+  .pager button:active { background:#e2d6ff !important; }
+  .zbtn { background:#ff3c4c !important; color:#07040f !important; border:0 !important; padding:7px !important; box-shadow:none !important; }
+  .zbtn .zt { display:none !important; } .zbtn .zic { width:14px; height:14px; }
+  #zoom .zp { background:#ff3c4c !important; color:#07040f !important; }
+}
+</style>
+<style id="mob5">   /* ПРОТОТИП v5, до 820 px: подпись шире и ниже, кнопки «Назад/Далее» ровные, «На сайт» плотнее */
+@media (max-width:820px) {
+  #cap:not(.mid) { padding:7px 10px 7px 9px !important; gap:8px !important; }
+  #cap:not(.mid) .tx { font-size:11px !important; line-height:1.4 !important; padding-right:0 !important; text-wrap:wrap; }
+  #go span { word-spacing:-.45em; }
+  #panel { padding-top:18px !important; padding-bottom:calc(13px + env(safe-area-inset-bottom)) !important; }
+  #dev button, #prev, #next { height:34px !important; }
+  #prev { flex:1 1 0; min-width:0; font-size:11px !important; border:0 !important; background:#07040f !important; color:#151515 !important; box-shadow:0 5px 0 #151515, 0 0 0 3px #151515; padding:0 10px !important; gap:.6em !important; }
+  #prev:active { box-shadow:0 2px 0 #151515, 0 0 0 3px #151515; }
+  #next { flex:1.35 1 0 !important; min-width:0 !important; padding:0 10px !important; }
+  #dev { margin-bottom:5px; }
+}
+.vp > img[src*="_hero"] { top:0 !important; bottom:auto; margin:0; }   /* концепт: первый экран прижат к верху окна */
+.vp:has(> img[src*="_hero"]) { background:#14101f !important; }
+.vp:has(> img[src*="_hero"]) > .sb { display:none !important; }
+@media (min-width:600px) and (max-width:820px) {
+  #mq { gap:12px !important; }
+  #panel { padding-top:20px !important; padding-bottom:calc(16px + env(safe-area-inset-bottom)) !important; gap:14px !important; }
+  #dev button, #prev, #next { height:44px !important; }
+  #dev button { padding:0 14px !important; }
+  #prev, #next { font-size:13px !important; }
+}
+</style>
+<style id="mob6">   /* ПРОТОТИП v6, до 820 px: победа поднята вверх с ровными отступами, кнопки навигации крупнее */
+@media (max-width:820px) {
+  #winst { align-items:flex-start !important; }
+  .win5 .btns .bigbtn { font-size:11px !important; padding:20px 8px !important; }
+}
+@media (max-width:599px) {
+  #panel { padding-top:16px !important; padding-bottom:calc(14px + env(safe-area-inset-bottom)) !important; }
+  #dev button, #prev, #next { height:42px !important; }
+  #prev, #next { font-size:12px !important; }
+  #prev { flex:1 1 0 !important; } #next { flex:1.2 1 0 !important; }
+}
+@media (min-width:600px) and (max-width:820px) { .win5 .btns .bigbtn { font-size:13px !important; padding:22px 10px !important; } }
+</style>
+<script id="mob6-js">
+(() => {   // победа до 1199 px: две группы (вёдра с заголовком / цифры, предмет, кнопка); на телефоне сверху 96 px и между группами 76 px, на планшетах всё по центру
+  const SKY = 48, base = winFit;
+  winFit = function () { base(); if (innerWidth > 820) return;
+    const w = $("winst"), wb = w.querySelector(".win5"), pc = w.querySelector(".party"), wl = w.querySelector(".wl"), wr = w.querySelector(".wr"); if (!wb || !pc || !wl || !wr) return;
+    const tab = innerWidth >= 600, dpr = devicePixelRatio || 1;
+    if (tab) { const c = pc.width * 3 <= wb.clientWidth && innerHeight > 900 ? 3 : 2; pc.style.width = pc.width * c + "px"; pc.style.height = pc.height * c + "px"; }
+    else { const dp = dpr >= 2 ? Math.floor(2 * dpr) - 1 : 2, c = dp / (dpr >= 2 ? dpr : 1); pc.style.width = pc.width * c + "px"; pc.style.height = pc.height * c + "px"; }   // телефон: вёдра на шаг мельче, но каждый пиксель рисунка — целое число точек экрана
+    const k = pc.offsetWidth / pc.width; pc.style.setProperty("margin-top", -Math.round(SKY * k) + "px", "important");
+    w.style.alignItems = tab ? "" : "flex-start"; w.style.paddingBottom = "0px"; w.style.paddingTop = tab ? "0px" : "126px";
+    const fit = (B, G) => { wb.style.gap = B + "px"; wl.style.gap = wr.style.gap = G + "px"; };
+    let B = tab ? 40 : 76, G = tab ? 20 : 16, T = tab ? 0 : 126;   /* телефон: босс с «Ряд собран!» на 30 px ниже прежнего */ fit(B, G);
+    while (B > 12 && w.scrollHeight > w.clientHeight) { B -= 6; G = Math.max(8, G - 2); if (T > 20) { T -= 8; w.style.paddingTop = T + "px"; } fit(B, G); } };
+})();
+</script>
+<style id="mob7">   /* ПРОТОТИП v7: реплики, кнопки вровень, победа по центру; компьютер — окно без слайдера и мак-рамки */
+@media (max-width:820px) {
+  #winst { align-items:safe center !important; }
+  .win5 .wl, .win5 .wr { display:flex !important; flex-direction:column; align-items:center; width:100%; }
+  .win5 .wl > *, .win5 .wr > * { margin:0 !important; }
+  #panel { align-items:flex-start !important; }
+  #dev { margin-bottom:0 !important; }
+}
+@media (max-width:599px) {
+  #cap:not(.mid) .tx { font-size:10px !important; }
+  #prev, #next { height:37px !important; }
+}
+@media (min-width:600px) and (max-width:820px) {
+  #cap:not(.mid) .tx { font-size:12px !important; }
+  #prev, #next { height:39px !important; }
+}
+@media (min-width:821px) {
+  .sv > .pager { display:none !important; }
+  .sv { flex-direction:column !important; align-items:stretch !important; justify-content:flex-start !important; }
+  .sv > .win, .sv > .bigv, .sv .bigv > .win { flex:1 1 auto; min-height:0; width:100% !important; height:auto !important; max-width:none !important; aspect-ratio:auto !important; }
+  .sv .bigv { display:flex; align-items:stretch !important; }
+  .sv .win > .bar { display:none !important; }
+  .bigv > .zbtn { right:auto !important; left:calc(100% + 14px) !important; top:0 !important; }
+}
+</style>
+<style id="mob9">   /* ПРОТОТИП v10, до 820 px: подпись «ВЕДРО 2/3» ближе к ряду, реплика клиента на «Задаче» мельче на планшете */
+@media (min-width:600px) and (max-width:820px) { #cap.mid .tx { font-size:13px !important; } }
+</style>
+<script id="mob9-js">
+function ptPlace(ln, cv, hx) {   // до 820 px надпись «ВЕДРО 2/3» стоит в 30 px над ведром, а не под самым верхом экрана
+  const cr = cv.getBoundingClientRect(), hr = hx.getBoundingClientRect(), s = cr.height / RH;
+  ln.style.top = Math.round(cr.top + (BKY - 2) * s - hr.top - (innerWidth > 820 ? Math.round(cr.height / RH * 9) : innerWidth >= 600 ? 40 : 30) - ln.offsetHeight) + "px"; }
+</script>
+<style id="mob10">   /* ПРОТОТИП v11: значок Телеграма крупнее, кнопки панели вровень; горизонтальный планшет как вертикальный; на компьютере этап в полосе рамки */
+.win5 .bigbtn.tg .ic { width:21px; height:21px; }
+@media (max-width:599px) {
+  .win5 .bigbtn.tg .ic { width:14px; height:14px; }
+  .win5 .btns { width:86% !important; align-self:center; }
+}
+@media (max-width:820px) {
+  #panel { align-items:stretch !important; padding-top:calc(13px + var(--pg)) !important; padding-bottom:calc(var(--pg) + env(safe-area-inset-bottom)) !important; --pg:12px; }
+  #dev button, #prev, #next { height:var(--bh) !important; } #panel { --bh:42px; }
+  #prev, #next { box-shadow:inset 0 0 0 3px #151515 !important; }
+  #prev:active, #next:active { translate:0 1px; box-shadow:inset 0 0 0 3px #151515 !important; }
+  #dev { margin:0 !important; box-shadow:inset 0 0 0 3px #151515; }
+}
+@media (min-width:600px) and (max-width:820px) { #panel { --bh:44px; --pg:14px; } }
+@media (min-width:821px) {
+  #hud { display:none !important; }
+  .stage { top:0 !important; }
+  #bez { position:relative; padding-top:34px !important; }
+  #bez::before { content:attr(data-stage); position:absolute; left:0; right:0; top:0; height:34px; display:flex; align-items:center; justify-content:center; font-size:12px; letter-spacing:.12em; color:#151515; pointer-events:none; }
+}
+</style>
+<style id="mob11">   /* ПРОТОТИП v12, компьютер: рамка вплотную к шапке, кнопки пульта одной высоты, окно уже, ветка крупнее, реплика клиента ниже */
+@media (min-width:821px) {
+  #bez { margin-top:0 !important; }
+  #panel { align-items:center !important; }
+  #dev button, #prev, #next { height:50px !important; }
+  #prev, #next { box-shadow:inset 0 0 0 3px #151515 !important; border:0 !important; }
+  #prev { background:#07040f !important; }
+  #prev:active, #next:active { translate:0 1px; box-shadow:inset 0 0 0 3px #151515 !important; }
+  #dev { box-shadow:inset 0 0 0 3px #151515 !important; }
+  #dev button { font-size:10px !important; }
+  #cap:not(.mid) { padding:8px 12px !important; gap:10px !important; }
+  #cap:not(.mid) img { width:44px !important; height:44px !important; }
+  #cap:not(.mid) .who { font-size:8px !important; margin-bottom:4px !important; }
+  #cap:not(.mid) .tx { font-size:11px !important; line-height:1.45 !important; }
+  .sv { margin-top:10px !important; }
+  .bigv > .zbtn { left:calc(100% + 54px) !important; }
+  .sv { padding:0 64px !important; }
+  .site .tree .th { font-size:10px !important; }
+  .site .tree .tb { font-size:13px !important; padding:9px 12px 9px 26px !important; }
+  .site .tree .tb.kid { padding-left:40px !important; }
+  .site .tree .tb::before { left:12px !important; }
+  .site .tree .tb.kid::before { left:26px !important; }
+  .site .tree .tb small { font-size:10px !important; }
+  .site .tree .tot { font-size:11px !important; }
+}
+</style>
+<style id="mob12">   /* ПРОТОТИП v15, горизонтальный планшет 821–1199: как компьютер, но окно уже, лупа маленькая, победа компактнее */
+@media (min-width:821px) and (max-width:1199px) {
+  .sv { padding:0 clamp(16px, 4vw, 48px) !important; margin-top:10px !important; margin-bottom:8px; }
+  .zbtn { background:#ff3c4c !important; color:#07040f !important; border:0 !important; padding:7px !important; box-shadow:none !important; }
+  .zbtn .zt { display:none !important; } .zbtn .zic { width:14px; height:14px; }
+  .bigv > .zbtn { left:calc(100% + 10px) !important; }
+  .win5 .num { padding:12px 6px 10px !important; } .win5 .num b { font-size:24px !important; margin-bottom:8px !important; } .win5 .num span { font-size:8px !important; }
+  .win5 .loot { padding:10px 14px !important; min-height:0 !important; } .win5 .loot b { font-size:12px !important; } .win5 .loot i { font-size:8px !important; }
+  .win5 .btns .bigbtn { padding:12px 8px !important; font-size:12px !important; }
+  .win5 .wr { gap:14px !important; } .win5 .wl { gap:16px !important; translate:none !important; }
+  .win5 .wl h2 { font-size:22px !important; }
+  .win5 { grid-template-columns:minmax(0, 1fr) minmax(0, 440px) !important; column-gap:40px !important; width:min(960px, 100%) !important; }
+  .win5 .wl { min-width:0; }
+  .win5 .nums { gap:10px !important; }
+  .win5 .btns { gap:10px !important; }
+}
+</style>
+<style id="mob13">   /* ПРОТОТИП v16: кнопки этапов «Прототип / Концепты / Дизайн / Фишки» растянуты во всю ширину на планшете горизонтальном и компьютере */
+@media (min-width:821px) {
+  .how > .tabs { display:grid !important; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px !important; overflow:visible !important; margin:0 !important; padding:2px !important; width:100%; box-sizing:border-box; }
+  .how > .tabs > button { height:38px; font-size:10px !important; line-height:1 !important; padding:0 6px !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+}
+</style>
+<style id="mob14">   /* ПРОТОТИП v17, горизонтальный планшет 821–1199 */
+@media (min-width:821px) and (max-width:1199px) {
+  .how { margin:-18px -10px 0 !important; width:auto !important; }
+  .how .tree .tb { font-size:11px !important; padding:7px 10px 7px 22px !important; }
+  .how .tree .tb.kid { padding-left:34px !important; }
+  .how .tree .tb::before { left:10px !important; } .how .tree .tb.kid::before { left:22px !important; }
+  .how .tree .tb small { font-size:9px !important; }
+  .how .tree .th, .how .tree .tot { font-size:9px !important; }
+  .sv { padding:0 22px !important; }
+  #cap:not(.mid) .tx { font-size:13px !important; }
+  .win5 .wr { translate:-30px 10px !important; }
+  .win5 .wl { translate:-10px -20px !important; }
+}
+</style>
+<style id="mob15">   /* ПРОТОТИП v20, компьютер: реплики внизу (мои и клиента на победе) крупнее: текст 16 px */
+@media (min-width:1200px) {
+  #cap:not(.mid) .tx { font-size:16px !important; line-height:1.45 !important; }
+  #cap:not(.mid) .who { font-size:10px !important; }
+}
+</style>
+<style id="mob16">   /* телефон: панель компактнее, реплика крупнее */
+@media (max-width:599px) {
+  #panel { --bh:36px !important; --pg:8px !important; padding-top:calc(10px + var(--pg)) !important; padding-bottom:calc(6px + env(safe-area-inset-bottom)) !important; }
+  #prev, #next { font-size:10px !important; }
+  #dev button { font-size:7px !important; }
+  #cap:not(.mid) .tx { font-size:11px !important; line-height:1.4 !important; }
+  .how > .tabs > button { height:27px !important; }   /* кнопки этапов ниже — окну с работой больше места */
+}
+</style>
+<style id="mob17">   /* телефон: окно работы до реплики, реплика 12 px, ПК/Телефон квадратные с крупной иконкой */
+@media (max-width:599px) {
+  #s2 .stage, #s3 .stage { bottom:calc(var(--caph, 110px) - 16px) !important; }
+  #winst .win5 .num { padding:5px 4px 4px !important; } #winst .win5 .num b { font-size:16px !important; margin-bottom:4px !important; }   /* цифры компактнее: плашки ниже */
+  .win5 .btns { width:100% !important; }   /* «Хочу так же» во всю ширину — как цифры и предмет */
+  #cap:not(.mid) .tx { font-size:12px !important; }
+  #dev button { width:var(--bh) !important; min-width:0 !important; padding:0 !important; font-size:17px !important; line-height:1 !important; display:grid !important; place-items:center !important; }
+}
+</style>
+<style id="tab18">   /* горизонтальный планшет 821–1199: заставка и реплика клиента ниже, окно с работой — от дерева до правого края кнопок этапов и до реплики, лупа в углу окна */
+@media (min-width:821px) and (max-width:1199px) {
+  #attract .t { margin-top:20px !important; }
+  #cap.mid { margin-top:25px !important; }
+  .stage:has(.how) { bottom:calc(var(--caph, 110px) - 21px) !important; }
+  .how > .hsite { grid-template-columns:180px minmax(0, 1fr) !important; }
+  .how .sv { padding:0 0 0 22px !important; margin:0 !important; }
+  .how .sv .bigv { width:100% !important; max-width:none !important; }
+  .how .bigv > .zbtn { left:auto !important; right:12px !important; top:12px !important; }
+  #mapst { bottom:calc(var(--caph, 110px) - 21px) !important; }   /* «Сайт»: окно так же — от дерева до правого края, до реплики */
+  #mapst > .site { grid-template-columns:180px minmax(0, 1fr) !important; margin:-9px -10px 9px !important; width:calc(100% + 20px) !important; max-width:none !important; }
+  #mapst .sv { padding:0 0 0 22px !important; margin:0 !important; }
+  #mapst .sv .win { width:100% !important; max-width:none !important; }
+  .how > .hsite, #mapst > .site { grid-template-columns:calc((100% - 22px) / 4 + 8px) minmax(0, 1fr) !important; column-gap:0 !important; }   /* дерево слева, окно с работой начинается ровно под кнопкой «Концепты» */
+  .how .sv, #mapst .sv { padding:0 !important; }
+  .how .tree, #mapst .tree { margin-left:20px !important; width:180px !important; }   /* дерево страниц на 20 px правее */
+  .win5 { grid-template-columns:minmax(0, 1fr) minmax(0, 400px) !important; }   /* правая колонка уже — боссу место крупнее */
+  .win5 .wl h2 { margin-top:15px !important; }   /* «Ряд собран!» дальше от босса */
+  .win5 .nums { width:100% !important; }   /* цифры во всю ширину колонки — вровень с предметом и кнопками */
+  .win5 .num { padding:9px 6px 8px !important; } .win5 .num b { font-size:18px !important; margin-bottom:6px !important; }
+  .win5 .loot { justify-content:center !important; gap:18px !important; min-height:96px !important; padding:14px 18px !important; }   /* предмет: рамка выше, иконка и подпись вместе по центру */
+  .win5 .loot > img { position:static !important; translate:none !important; height:64px !important; width:64px !important; }
+}
+</style>
+<style id="vt19">   /* вертикальный планшет 600–820: реплики крупнее — текст +4 pt, аватарки крупнее (пиксели целые) */
+@media (min-width:600px) and (max-width:820px) {
+  #cap:not(.mid):has(img[src*="hero-face"]) .tx { font-size:16px !important; line-height:1.45 !important; }
+  #cap:not(.mid):has(img[src*="hero-face"]) img { width:72px !important; height:72px !important; object-fit:fill !important; }
+  #cap:not(.mid):has(img[src*="hero-face"]) .who { font-size:10px !important; }
+  #cap.mid .tx { font-size:17px !important; line-height:1.45 !important; }
+  #cap.mid img.pt { width:96px !important; height:80px !important; }
+  #cap.mid .who { font-size:10px !important; }
+  #s2 .stage, #s3 .stage { bottom:calc(var(--caph, 110px) - 16px) !important; }   /* окно с работой — до моей реплики, зазор 8 px */
+  #winst .win5 h2 { font-size:24px !important; }   /* «Ряд собран!» крупнее */
+  #winst .win5 .num b { font-size:20px !important; margin-bottom:10px !important; } #winst .win5 .num { padding-top:14px !important; padding-bottom:12px !important; }   /* цифры спокойнее */   /* окно с работой — до реплики, зазор 8 px */
+}
+</style>
+<script id="vt19-win">   /* вертикальный планшет, «Победа»: сверху 48 % свободного места + 25 px, остальное до 80 % — перед цифрами, снизу 20 %; цифры, предмет и кнопки идут с равными отступами */
+(() => { const cap = $("cap"); new MutationObserver(() => { if (!cap.classList.contains("mid")) cap.style.width = ""; }).observe(cap, { attributes:true, attributeFilter:["class"] }); })();   /* ширина окна клиента по слову — только на «Задаче» */
+(() => { const fit0 = winFit;
+  winFit = function () { const r = fit0.apply(this, arguments);
+    const w = $("winst"), wb = w.querySelector(".win5"); if (!wb) return r; const nums = wb.querySelector(".nums"), loot = wb.querySelector(".loot");
+    [wb, nums, loot].forEach(e => e && e.style.removeProperty("margin-top")); w.style.removeProperty("align-items");
+    if (innerWidth < 600 || innerWidth > 820 || !nums || !loot) return r;
+    const free = w.clientHeight - parseFloat(getComputedStyle(w).paddingTop) - parseFloat(getComputedStyle(w).paddingBottom) - wb.offsetHeight; if (free <= 0) return r;
+    const gn = parseFloat(getComputedStyle(nums).marginTop) || 0, gl = parseFloat(getComputedStyle(loot).marginTop) || 0;
+    w.style.setProperty("align-items", "flex-start", "important");
+    const top = Math.min(free, Math.round(free * .48) + 25);   /* босс с заголовком на 25 px ниже прежнего */
+    wb.style.setProperty("margin-top", top + "px", "important");
+    nums.style.setProperty("margin-top", Math.round(gn + Math.max(0, free * .8 - top)) + "px", "important");   /* цифры прижаты к предмету: до предмета и до кнопок равные отступы */
+    return r; };
+})();
+</script>
+<style id="dk20">   /* компьютер: дерево слева, окно с работой от кнопки «Концепты» до правого края, лупа в углу окна */
+@media (min-width:1200px) {
+  .how > .hsite, #mapst > .site { grid-template-columns:calc((100% - 22px) / 4 + 8px) minmax(0, 1fr) !important; column-gap:0 !important; }
+  .how .sv, #mapst .sv { padding:0 !important; }
+  .how .sv .bigv, #mapst .sv .win { width:100% !important; max-width:none !important; }
+  .how .tree, #mapst .tree { margin-left:20px !important; width:180px !important; }
+  .how .bigv > .zbtn { left:auto !important; right:12px !important; top:12px !important; }
+}
+</style>
+<style id="lines21">   /* планшет горизонтальный и компьютер: дерево страниц связано линиями — от «Главной» вниз ствол, к каждой странице короткая ветка */
+@media (min-width:821px) {
+  .site .tree .trunk { display:block !important; left:13px !important; width:2px !important; background:#6b5f8f !important; }
+  .site .tree .tb.kid::after { content:""; position:absolute; left:13px; top:calc(50% - 1px); width:7px; height:2px; background:#6b5f8f; }
+  .site .tree { justify-content:safe center !important; overflow-y:auto; scrollbar-width:none; }   /* страниц больше — дерево по центру по высоте, отступы сверху и снизу равные; не влезло — листается */
+  .site .tree::-webkit-scrollbar { display:none; }
+  #mapst .tree .tb small { display:none !important; }   /* «Сайт»: дерево как в «Как делали» — только названия страниц */
+  #mapst .tree .tot { font-size:9px !important; padding:8px 10px 0 !important; color:#7d7499; }
+}
+@media (min-width:821px) and (max-width:1199px) {   /* «Сайт» на горизонтальном планшете — те же размеры дерева, что в «Как делали» */
+  #mapst .tree .tb { font-size:11px !important; padding:7px 10px 7px 22px !important; }
+  #mapst .tree .tb.kid { padding-left:34px !important; }
+  #mapst .tree .tb::before { left:10px !important; } #mapst .tree .tb.kid::before { left:22px !important; }
+  #mapst .tree .th { font-size:9px !important; }
+}
+@media (min-width:1200px) { #mapst .tree .tot { font-size:10px !important; } }
+</style>
+<script id="lines21-js">   /* ствол дерева: от низа «Главной» до ветки последней страницы */
+(() => { let q = 0;
+  const fix = () => { q = 0; if (innerWidth < 821) return;
+    document.querySelectorAll(".site .tree").forEach(tr => { if (!tr.offsetParent) return; const kids = tr.querySelectorAll(".tb.kid"), root = tr.querySelector(".tb:not(.kid)"); if (!kids.length || !root) return;
+      let t = tr.querySelector(".trunk"); if (!t) { t = document.createElement("i"); t.className = "trunk"; tr.prepend(t); }
+      const last = kids[kids.length - 1], y1 = root.offsetTop + root.offsetHeight, y2 = last.offsetTop + Math.round(last.offsetHeight / 2) + 1; t.style.top = y1 + "px"; t.style.height = Math.max(0, y2 - y1) + "px"; }); };
+  const later = () => { if (!q) q = requestAnimationFrame(() => requestAnimationFrame(fix)); };
+  new MutationObserver(later).observe(document.body, { childList:true, subtree:true }); addEventListener("resize", later); later(); })();
+</script>
+<script id="tab21-win">   /* горизонтальный планшет, «Победа»: босс на шаг крупнее — шаг в точку экрана (на ретине 2,5×), только если влезает */
+(() => { const fit0 = winFit;
+  winFit = function () { const r = fit0.apply(this, arguments); if (innerWidth < 821 || innerWidth > 1199) return r;
+    const w = $("winst"), wl = w.querySelector(".wl"), pc = w.querySelector(".party"), h2 = wl && wl.querySelector("h2"); if (!pc || !h2) return r;
+    const d = devicePixelRatio || 1, room = Math.min(wl.clientWidth / pc.width, (w.clientHeight - 24 - h2.offsetHeight - 40) / pc.height);
+    const k = Math.min(2.5, Math.floor(room * d) / d), cur = pc.offsetWidth / pc.width;
+    if (k > cur) { pc.style.width = pc.width * k + "px"; pc.style.height = pc.height * k + "px"; }
+    return r; };
+})();
+</script>
+<style id="loot22">   /* «Получен предмет» на всех версиях: ведро слева, подпись справа, вместе по центру рамки; на компьютере подарок крупнее */
+.win5 .loot { justify-content:center !important; }
+.win5 .loot > img, .win5 .loot > canvas { position:static !important; translate:none !important; flex:none; }
+.win5 .loot > div { text-align:left !important; }
+@media (min-width:1200px) {
+  .win5 .loot { gap:24px !important; min-height:120px !important; padding:16px 24px !important; }
+  .win5 .loot > img { width:80px !important; height:80px !important; }
+}
+</style>
+<style id="tree23">   /* дерево страниц плашками, как у Богуцкого: светлые плашки с обводкой и пиксельной тенью, выбранная — сиреневая, как активная кнопка этапа; ветки к каждой плашке */
+@media (min-width:821px) {
+  #scr .site .tree { gap:7px !important; }
+  #scr .site .tree .tb { background:#07040f !important; color:#07040f !important; box-shadow:0 0 0 2px #07040f, 3px 3px 0 2px #151515 !important; padding:7px 10px !important; margin-left:0 !important; width:calc(100% - 4px); box-sizing:border-box; transition:background-color .15s; }
+  #scr .site .tree .tb.kid { margin-left:26px !important; width:calc(100% - 30px); padding-left:10px !important; }
+  #scr .site .tree .tb:hover { background:#fff !important; color:#07040f !important; }
+  #scr .site .tree .tb.on { background:#ff3c4c !important; color:#07040f !important; }
+  #scr .site .tree .tb::before { display:none !important; }
+  #scr .site .tree .tb.kid::after { left:-16px !important; width:14px !important; top:calc(50% - 1px) !important; background:#6b6560 !important; }
+  #scr .site .tree .trunk { left:10px !important; background:#6b6560 !important; }
+}
+@media (min-width:821px) and (max-width:1199px) {   /* горизонтальный планшет: дерево на 30 px правее (если колонка узкая — дерево сужается, на окно не заходит) */
+  .how .tree, #mapst .tree { --ml:clamp(20px, calc(100% - 176px), 50px); margin-left:var(--ml) !important; width:min(180px, calc(100% - var(--ml) - 6px)) !important; }   /* +30 px, а на самых узких планшетах сдвиг меньше, чтобы плашки не сжимались */
+  #scr .site .tree .tb { padding-left:8px !important; padding-right:6px !important; }   /* на узких планшетах «Где купить» влезает целиком */
+}
+@media (min-width:1200px) {   /* компьютер: плашки короче, шрифт на 1 pt меньше */
+  .how .tree, #mapst .tree { width:166px !important; }
+  #scr .site .tree .tb { font-size:12px !important; }
+  #scr .site .tree .th { font-size:9px !important; } #mapst .tree .tot { font-size:9px !important; white-space:nowrap !important; }
+}
+</style>
+<style id="devic24">   /* значки ПК и телефона — пиксельные, в стиле игры; размер — целое число экранных пикселей на клетку */
+  #dev button { display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  #dev .di { display:block; flex:none; height:20px; }
+  #dev button[data-d="pc"] .di { width:22px; } #dev button[data-d="ph"] .di { width:14px; }
+  #dev button[data-d="ph"] .di { height:22px; }   /* 2 px на клетку рисунка на всех экранах */
+</style>
+<style id="eq-gaps-lh">@media (max-width:1199px) { #winst .win5 h2 { line-height:1.4 !important; } }</style>
+<script id="eq-gaps">   /* равные зазоры (правило шаблона): «Задача» — босс с подписью по центру свободного места; «Победа» до 820 px — сверху до босса = от заголовка до цифр = от кнопки до реплики */
+(() => { const R = e => e.getBoundingClientRect();
+  const vis = (cv, last) => { try { const g = cv.getContext("2d"), d = g.getImageData(0, 0, cv.width, cv.height).data, W = cv.width, bg = d.slice(0, 4).join();   // первая (или последняя) строка рисунка, отличная от фона
+      for (let q = 0; q < cv.height; q++) { const y = last ? cv.height - 1 - q : q; for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (d[i + 3] > 20 && [d[i], d[i + 1], d[i + 2], d[i + 3]].join() !== bg) return q; } } } catch (e) {} return 0; };
+  const task = () => { if (typeof sc === "undefined" || sc !== 0) return;
+    const st = document.querySelector("#s1 .stage"), bs = $("boss"), bn = st && st.querySelector(".bname"), cap = $("cap"), scr = $("scr"); if (!bn || !st.offsetParent) return;
+    st.style.setProperty("justify-content", "flex-start", "important"); st.style.setProperty("padding-top", "0px", "important");
+    const capTop = cap.classList.contains("wait") && cap.offsetParent ? R(cap.offsetParent).top + cap.offsetTop : R(cap).top,   // реплика ещё не въехала — берём её место
+      top = R(bs).top - R(scr).top, bot = capTop - R(bn).bottom;
+    const min = innerWidth < 600 ? 20 : 32, dpr = devicePixelRatio || 1;   // места мало (подпись под репликой) — босс мельче на целый пиксель экрана, пока зазоры не станут нормальными
+    if ((top + bot) / 2 < min) { let n = Math.round(R(bs).width / bs.width * dpr);
+      while (n > 2) { n--; bs.style.setProperty("width", bs.width * n / dpr + "px", "important"); bs.style.setProperty("height", bs.height * n / dpr + "px", "important");
+        if ((R(bs).top - R(scr).top + capTop - R(bn).bottom) / 2 >= min) break; }
+      return task2(st, bs, bn, capTop, scr); }
+    task2(st, bs, bn, capTop, scr); };
+  const task2 = (st, bs, bn, capTop, scr) => { st.style.setProperty("padding-top", "0px", "important"); const top = R(bs).top - R(scr).top, bot = capTop - R(bn).bottom;
+    st.style.setProperty("padding-top", Math.max(0, Math.round((bot - top) / 2)) + "px", "important"); };
+  const win = () => { if (innerWidth > 820) return; const w = $("winst"); if (!w || !w.offsetParent) return;
+    const wl = w.querySelector(".wl"), wr = w.querySelector(".wr"), pc = w.querySelector(".party"), h2 = wl && wl.querySelector("h2"), nums = w.querySelector(".nums"), bt = w.querySelector(".btns"); if (!pc || !h2 || !nums || !bt || !wr) return;
+    wl.style.removeProperty("translate"); wr.style.removeProperty("translate"); h2.style.removeProperty("margin-top");
+    const wb = w.querySelector(".win5"); if (wb) ["margin-top", "margin-bottom"].forEach(p => wb.style.setProperty(p, "0px", "important")); w.style.paddingTop = w.style.paddingBottom = "0px";   // старые отступы шаблона не мешают: положение задают только равные зазоры
+    const dpr = devicePixelRatio || 1, gapOf = () => { const k = R(pc).height / pc.height, top = R(pc).top + vis(pc) * k - R($("scr")).top;
+        return (top + R(nums).top - R(h2).bottom + R($("cap")).top - R(bt).bottom) / 3; },
+      sky = vis(pc), sole = vis(pc, true),   // пустые ряды рисунка сверху и снизу не занимают места: зазоры считаются по видимому боссу
+      setK = n => { const k = n / dpr; pc.style.width = pc.width * k + "px"; pc.style.height = pc.height * k + "px"; pc.style.setProperty("margin-top", -Math.round(sky * k) + "px", "important"); pc.style.setProperty("margin-bottom", -Math.round(sole * k) + "px", "important");
+        const want = innerWidth < 600 ? 28 : 36, mt = parseFloat(getComputedStyle(h2).marginTop) || 0; h2.style.setProperty("margin-top", Math.round(mt + want - (R(h2).top - R(pc).bottom)) + "px", "important"); };   // от босса до заголовка — заметный воздух
+    {   // босс крупнее, пока зазоры не станут меньше нормы и босс не выше 30% экрана: шаг — целый пиксель экрана, без мыла
+      const minG = innerWidth < 600 ? 44 : 70, maxH = innerHeight * .24, maxW = R($("scr")).width * (innerWidth < 600 ? .5 : .36); let n = Math.max(1, Math.round(R(pc).height / pc.height * dpr)); setK(n);
+      while (n < 40) { setK(n + 1); if (gapOf() < minG || R(pc).height > maxH || R(pc).width > maxW || w.scrollHeight > w.clientHeight + 1) { setK(n); break; } n++; }
+      while (n > 1 && w.scrollHeight > w.clientHeight + 1) setK(--n); }   // не влезает — на шаг мельче
+    const k = R(pc).height / pc.height, top = R(pc).top + vis(pc) * k - R($("scr")).top, mid = R(nums).top - R(h2).bottom, bot = R($("cap")).top - R(bt).bottom, t = (top + mid + bot) / 3;
+    wl.style.setProperty("translate", "0 " + Math.round(t - top) + "px", "important"); wr.style.setProperty("translate", "0 " + Math.round(bot - t) + "px", "important"); };
+  const tabs = () => { const t = document.querySelector(".how > .tabs"); if (!t) return; const b = [...t.querySelectorAll(":scope > button")], n = b.length; if (n <= 4) return;   // этапов больше четырёх: все в одну строку, на телефоне — 3 + 2 во всю ширину
+    const ph = innerWidth < 600; t.style.setProperty("grid-template-columns", ph ? "repeat(6, minmax(0, 1fr))" : `repeat(${n}, minmax(0, 1fr))`, "important");
+    b.forEach((x, i) => x.style.gridColumn = ph ? (i < 3 ? "span 2" : "span 3") : ""); };
+  const fit = () => { tabs(); task(); win(); };
+  const r0 = render; render = function () { const x = r0.apply(this, arguments); requestAnimationFrame(fit); setTimeout(fit, 150); setTimeout(fit, 700); return x; };
+  const f0 = winFit; winFit = function () { const x = f0.apply(this, arguments); requestAnimationFrame(win); setTimeout(win, 700); return x; };
+  addEventListener("resize", () => setTimeout(fit, 60)); new ResizeObserver(() => task()).observe($("cap")); $("cap").addEventListener("transitionend", () => task());
+  new MutationObserver(() => setTimeout(task, 400)).observe($("cap"), { attributes:true, attributeFilter:["class"] }); })();
+</script>
+<script id="android-fs">   /* Android: по «Играть» игра на весь экран, по «Выйти» обратно; на iPhone не трогаем */
+(() => { if (!/Android/i.test(navigator.userAgent)) return; const de = document.documentElement;
+  $("play").addEventListener("click", () => { if (!document.fullscreenElement && de.requestFullscreen) de.requestFullscreen({ navigationUI:"hide" }).catch(() => {}); });
+  $("exit").addEventListener("click", () => { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); });
+  document.addEventListener("fullscreenchange", () => setTimeout(() => dispatchEvent(new Event("resize")), 120));
+})();
 </script>
 <style id="no-pull">html, body { overscroll-behavior:none; }</style>
 <script id="no-pull-js">   /* телефон: страница кейса не тянется и не прокручивается — адресная строка не выезжает; прокрутка остаётся только у блоков, которым она нужна */
