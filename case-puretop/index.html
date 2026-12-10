@@ -1427,6 +1427,27 @@ function ptPlace(ln, cv, hx) {   // до 820 px надпись «ВЕДРО 2/3�
   .win5 .loot > img { width:80px !important; height:80px !important; }
 }
 </style>
+<style id="tree23">   /* дерево страниц плашками, как у Богуцкого: светлые плашки с обводкой и пиксельной тенью, выбранная — сиреневая, как активная кнопка этапа; ветки к каждой плашке */
+@media (min-width:821px) {
+  #scr .site .tree { gap:7px !important; }
+  #scr .site .tree .tb { background:#f3eeff !important; color:#07040f !important; box-shadow:0 0 0 2px #07040f, 3px 3px 0 2px #3a3158 !important; padding:7px 10px !important; margin-left:0 !important; width:calc(100% - 4px); box-sizing:border-box; transition:background-color .15s; }
+  #scr .site .tree .tb.kid { margin-left:26px !important; width:calc(100% - 30px); padding-left:10px !important; }
+  #scr .site .tree .tb:hover { background:#fff !important; color:#07040f !important; }
+  #scr .site .tree .tb.on { background:#c3a8ff !important; color:#07040f !important; }
+  #scr .site .tree .tb::before { display:none !important; }
+  #scr .site .tree .tb.kid::after { left:-16px !important; width:14px !important; top:calc(50% - 1px) !important; background:#a59bc4 !important; }
+  #scr .site .tree .trunk { left:10px !important; background:#a59bc4 !important; }
+}
+@media (min-width:821px) and (max-width:1199px) {   /* горизонтальный планшет: дерево на 30 px правее (если колонка узкая — дерево сужается, на окно не заходит) */
+  .how .tree, #mapst .tree { --ml:clamp(20px, calc(100% - 176px), 50px); margin-left:var(--ml) !important; width:min(180px, calc(100% - var(--ml) - 6px)) !important; }   /* +30 px, а на самых узких планшетах сдвиг меньше, чтобы плашки не сжимались */
+  #scr .site .tree .tb { padding-left:8px !important; padding-right:6px !important; }   /* на узких планшетах «Где купить» влезает целиком */
+}
+@media (min-width:1200px) {   /* компьютер: плашки короче, шрифт на 1 pt меньше */
+  .how .tree, #mapst .tree { width:166px !important; }
+  #scr .site .tree .tb { font-size:12px !important; }
+  #scr .site .tree .th { font-size:9px !important; } #mapst .tree .tot { font-size:9px !important; white-space:nowrap !important; }
+}
+</style>
 <script id="android-fs">   /* Android: по «Играть» игра на весь экран, по «Выйти» обратно; на iPhone не трогаем */
 (() => { if (!/Android/i.test(navigator.userAgent)) return; const de = document.documentElement;
   $("play").addEventListener("click", () => { if (!document.fullscreenElement && de.requestFullscreen) de.requestFullscreen({ navigationUI:"hide" }).catch(() => {}); });
