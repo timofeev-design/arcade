@@ -677,7 +677,7 @@ function scroller(vp, img) {
 function shot(box, src, label, alt) {   // окно браузера с прокручиваемой картинкой
   box.innerHTML = ""; const w = document.createElement("div"); w.className = "win";
   w.innerHTML = `<div class="bar"><i></i><i></i><i></i><span>${label}</span></div>`;
-  const vp = document.createElement("div"); vp.className = "vp"; const im2 = new Image(); im2.src = src; im2.alt = alt;
+  const vp = document.createElement("div"); vp.className = "vp"; const im2 = new Image(); im2.src = sm(src); im2.alt = alt;
   vp.append(im2); w.append(vp); box.append(w); im2.onload = () => scroller(vp, im2); if (im2.complete) im2.onload(); }
 function renderHow() { if (HOW[si] && HOW[si].feat) return renderFeat(); const p = $("path"); stopAnims(); clearInterval(concT); p.className = "path big"; const h = HOW[si];
   p.innerHTML = `<div class="how"><div class="tabs">${HOW.map((x, i) => `<button data-t="${i}" class="${i === si ? "on" : ""}">${i + 1}. ${x.n}</button>`).join("")}
@@ -701,7 +701,7 @@ function renderSite(talk) { const m = $("mapst"); stopAnims(); const P = PAGES[p
   if (dev === "pc") w.innerHTML = `<div class="bar"><i></i><i></i><i></i><span>mooveventhouse.com${P.url === "/" ? "" : P.url}</span></div>`;
   const vp = document.createElement("div"); vp.className = "vp"; const pg = document.createElement("div"); pg.className = "pg";
   if (P.key === "main") vp.style.background = `#c9b8f0 url("${BC}bg.webp") center / cover no-repeat`;   // фон сайта стоит на месте, страница едет поверх, как на mooveventhouse.com
-  const i = new Image(); i.src = BC + P[dev] + "?v=11"; i.alt = "Страница " + P.url; pg.append(i);
+  const i = new Image(); i.src = sm(BC + P[dev] + "?v=11"); i.alt = "Страница " + P.url; pg.append(i);
   const bl = document.createElement("div"); bl.className = "bl";   // слой наложения: фото команды смешиваются с фоном сайта, как на mooveventhouse.com
   (LIVE[P[dev]] || []).filter(o => o.blend).forEach(o => { const e = document.createElement("i");
     e.style.cssText = `left:${o.x}%;top:${o.y}%;width:${o.w}%;height:${o.h}%;background-image:url("${BC + o.f}");background-size:${o.size};background-position:${o.pos}`; bl.append(e); bl.style.mixBlendMode = o.blend; });   // режим на весь слой: иначе слой со сдвигом изолирован и смешивать не с чем
@@ -1470,5 +1470,28 @@ function ptPlace(ln, cv, hx) {   // до 820 px надпись «ВЕДРО 2/3�
   ["touchend", "pointerdown", "keydown"].forEach(t => addEventListener(t, kick, { capture:true, passive:true }));
   addEventListener("pageshow", kick); document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); }); })();
 </script>
+<script id="perf-js">   /* скорость: на телефоне — облегчённые скрины (.s.webp), соседние страницы и ролики «Фишек» подгружаются заранее, у роликов кадр-заставка */
+const SMALL = new Set(["bg.webp", "c_1.webp", "c_2.webp", "c_3.webp", "de_main.webp", "f_design_all.webp", "f_proto_all.webp", "p_d_case.webp", "p_d_case_jc.webp", "p_d_main.webp", "pr_logic.webp", "pr_main.webp", "tape_d.webp", "tape_m.webp"]), POSTERS = new Set(["lips.mp4"]), SITEQ = "?v=11", VBLOB = {};
+function sm(src) { if (innerWidth >= 600) return src; const m = /^(.*?)([^\/?]+)\.webp(\?.*)?$/.exec(src); return m && SMALL.has(m[2] + ".webp") ? m[1] + m[2] + ".s.webp" + (m[3] || "") : src; }
+function vposter(src) { const n = src.split("/").pop().split("?")[0]; return POSTERS.has(n) ? src.replace(/\.mp4(\?.*)?$/, ".poster.jpg") : ""; }
+function vsrc(src) { return VBLOB[src] || src; }
+(() => { const seen = new Set(), q = []; let busy = false;
+  const pull = () => { if (busy || !q.length) return; const [u, dec] = q.shift(); if (seen.has(u)) return pull(); seen.add(u); busy = true;
+    const done = () => { busy = false; window.requestIdleCallback ? requestIdleCallback(pull, { timeout:600 }) : setTimeout(pull, 80); };
+    if (/\.mp4/.test(u)) fetch(u).then(r => r.ok ? r.blob() : null).then(b => { if (b) VBLOB[u] = URL.createObjectURL(b); }).catch(() => {}).finally(done);   // ролик целиком в память — потом играет сразу
+    else { const i = new Image(); i.decoding = "async"; i.src = u; (dec && i.decode ? i.decode() : new Promise(r => { i.onload = i.onerror = r; })).catch(() => {}).finally(done); } };
+  const add = (u, dec, front) => { if (!u || seen.has(u) || q.some(x => x[0] === u)) return; front ? q.unshift([u, dec]) : q.push([u, dec]); };
+  const site = () => { if (typeof PAGES === "undefined" || typeof dev === "undefined") return; const n = PAGES.length, cur = typeof pi !== "undefined" ? pi : 0, U = P => P && P[dev] ? sm(BC + P[dev] + SITEQ) : null;
+    PAGES.forEach(P => add(U(P), false)); [cur - 1, cur + 1].forEach(k => add(U(PAGES[(k + n) % n]), true, true)); };   // соседние страницы — первыми и уже распакованными
+  const how = () => { if (typeof HOW === "undefined") return; const ph = matchMedia("(max-width:820px)").matches;
+    HOW.forEach(h => (h.subs || []).forEach(([, it]) => { if (!it) return; if (it.shot) add(sm(BC + it.shot), false);
+      if (it.feat && /\.mp4/.test(it.img || "")) { const v = BC + (it.imgm && ph ? it.imgm : it.img); add(vposter(v), false, true); add(v, false); } })); };
+  const wrap = (n, fn, d) => { const f0 = window[n]; if (typeof f0 !== "function") return; window[n] = function () { const r = f0.apply(this, arguments); setTimeout(() => { fn(); pull(); }, d); return r; }; };
+  wrap("startGame", () => { how(); site(); }, 2500);   // пока игрок читает задачу — тихо качаем этапы и страницы
+  wrap("renderHow", how, 400); wrap("renderSite", site, 400); })();
+</script>
+<style id="feat-top">   /* «Фишки» до 820 px: окно начинается там же, где у макетов, по высоте — ровно по картинке */
+@media (max-width:820px) { .how .bigv > .feat { align-items:flex-start !important; } .how .bigv > .feat > img, .how .bigv > .feat > video { margin-top:0 !important; margin-bottom:auto !important; } }
+</style>
 </body>
 </html>

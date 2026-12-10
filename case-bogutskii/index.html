@@ -584,7 +584,7 @@ function scroller(vp, img) {
 function shot(box, src, label, alt) {   // окно браузера с прокручиваемой картинкой
   box.innerHTML = ""; const w = document.createElement("div"); w.className = "win";
   w.innerHTML = `<div class="bar"><i></i><i></i><i></i><span>${label}</span></div>`;
-  const vp = document.createElement("div"); vp.className = "vp"; const im2 = new Image(); im2.src = src; im2.alt = alt;
+  const vp = document.createElement("div"); vp.className = "vp"; const im2 = new Image(); im2.src = sm(src); im2.alt = alt;
   vp.append(im2); w.append(vp); box.append(w); im2.onload = () => scroller(vp, im2); if (im2.complete) im2.onload(); }
 function renderHow() { if (HOW[si] && HOW[si].feat) return renderFeat(); const p = $("path"); stopAnims(); clearInterval(concT); p.className = "path big";
   const s0 = si, subs = si === 1 ? CONCEPTS.map(([n, f]) => [n, { shot:f, label:"Концепт " + n }]) : HOW[si].subs;   // у каждой вкладки свои подвкладки: одна страница в окне браузера
@@ -609,7 +609,7 @@ function renderSite(talk) { const m = $("mapst"); stopAnims(); const P = PAGES[p
   btns.forEach(b => b.onclick = e => { e.stopPropagation(); tone(660, 0, .06); pi = +b.dataset.p; renderSite(true); });
   const sv = $("sv"), w = document.createElement("div"); w.className = dev === "pc" ? "win" : "phone";
   if (dev === "pc") w.innerHTML = `<div class="bar"><i></i><i></i><i></i><span>bogutskii.ru${P.url === "/" ? "" : P.url}</span></div>`;
-  const vp = document.createElement("div"); vp.className = "vp"; const i = new Image(); i.src = BC + P[dev]; i.alt = "Страница " + P.url; vp.append(i); w.append(vp); sv.append(w);
+  const vp = document.createElement("div"); vp.className = "vp"; const i = new Image(); i.src = sm(BC + P[dev]); i.alt = "Страница " + P.url; vp.append(i); w.append(vp); sv.append(w);
   i.onload = () => scroller(vp, i); if (i.complete) i.onload();
   $("go").href = SITE + P.url;
   say(ME, talk ? P.tx : SITE_TX); }
@@ -1324,6 +1324,7 @@ function ptPlace(ln, cv, hx) {   // до 820 px надпись «ВЕДРО 2/3�
     b.forEach((x, i) => x.style.gridColumn = ph ? (i < 3 ? "span 2" : "span 3") : ""); };
   const fit = () => { tabs(); task(); win(); };
   const r0 = render; render = function () { const x = r0.apply(this, arguments); requestAnimationFrame(fit); setTimeout(fit, 150); setTimeout(fit, 700); return x; };
+  if (typeof renderHow === "function") { const h0 = renderHow; renderHow = function () { const x = h0.apply(this, arguments); tabs(); return x; }; }   // вкладки этапов ровно и после переключения этапа
   const f0 = winFit; winFit = function () { const x = f0.apply(this, arguments); requestAnimationFrame(win); setTimeout(win, 700); return x; };
   addEventListener("resize", () => setTimeout(fit, 60)); new ResizeObserver(() => task()).observe($("cap")); $("cap").addEventListener("transitionend", () => task());
   new MutationObserver(() => setTimeout(task, 400)).observe($("cap"), { attributes:true, attributeFilter:["class"] }); })();
@@ -1354,5 +1355,28 @@ function ptPlace(ln, cv, hx) {   // до 820 px надпись «ВЕДРО 2/3�
   ["touchend", "pointerdown", "keydown"].forEach(t => addEventListener(t, kick, { capture:true, passive:true }));
   addEventListener("pageshow", kick); document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); }); })();
 </script>
+<script id="perf-js">   /* скорость: на телефоне — облегчённые скрины (.s.webp), соседние страницы и ролики «Фишек» подгружаются заранее, у роликов кадр-заставка */
+const SMALL = new Set([]), POSTERS = new Set([]), SITEQ = "", VBLOB = {};
+function sm(src) { if (innerWidth >= 600) return src; const m = /^(.*?)([^\/?]+)\.webp(\?.*)?$/.exec(src); return m && SMALL.has(m[2] + ".webp") ? m[1] + m[2] + ".s.webp" + (m[3] || "") : src; }
+function vposter(src) { const n = src.split("/").pop().split("?")[0]; return POSTERS.has(n) ? src.replace(/\.mp4(\?.*)?$/, ".poster.jpg") : ""; }
+function vsrc(src) { return VBLOB[src] || src; }
+(() => { const seen = new Set(), q = []; let busy = false;
+  const pull = () => { if (busy || !q.length) return; const [u, dec] = q.shift(); if (seen.has(u)) return pull(); seen.add(u); busy = true;
+    const done = () => { busy = false; window.requestIdleCallback ? requestIdleCallback(pull, { timeout:600 }) : setTimeout(pull, 80); };
+    if (/\.mp4/.test(u)) fetch(u).then(r => r.ok ? r.blob() : null).then(b => { if (b) VBLOB[u] = URL.createObjectURL(b); }).catch(() => {}).finally(done);   // ролик целиком в память — потом играет сразу
+    else { const i = new Image(); i.decoding = "async"; i.src = u; (dec && i.decode ? i.decode() : new Promise(r => { i.onload = i.onerror = r; })).catch(() => {}).finally(done); } };
+  const add = (u, dec, front) => { if (!u || seen.has(u) || q.some(x => x[0] === u)) return; front ? q.unshift([u, dec]) : q.push([u, dec]); };
+  const site = () => { if (typeof PAGES === "undefined" || typeof dev === "undefined") return; const n = PAGES.length, cur = typeof pi !== "undefined" ? pi : 0, U = P => P && P[dev] ? sm(BC + P[dev] + SITEQ) : null;
+    PAGES.forEach(P => add(U(P), false)); [cur - 1, cur + 1].forEach(k => add(U(PAGES[(k + n) % n]), true, true)); };   // соседние страницы — первыми и уже распакованными
+  const how = () => { if (typeof HOW === "undefined") return; const ph = matchMedia("(max-width:820px)").matches;
+    HOW.forEach(h => (h.subs || []).forEach(([, it]) => { if (!it) return; if (it.shot) add(sm(BC + it.shot), false);
+      if (it.feat && /\.mp4/.test(it.img || "")) { const v = BC + (it.imgm && ph ? it.imgm : it.img); add(vposter(v), false, true); add(v, false); } })); };
+  const wrap = (n, fn, d) => { const f0 = window[n]; if (typeof f0 !== "function") return; window[n] = function () { const r = f0.apply(this, arguments); setTimeout(() => { fn(); pull(); }, d); return r; }; };
+  wrap("startGame", () => { how(); site(); }, 2500);   // пока игрок читает задачу — тихо качаем этапы и страницы
+  wrap("renderHow", how, 400); wrap("renderSite", site, 400); })();
+</script>
+<style id="feat-top">   /* «Фишки» до 820 px: окно начинается там же, где у макетов, по высоте — ровно по картинке */
+@media (max-width:820px) { .how .bigv > .feat { align-items:flex-start !important; } .how .bigv > .feat > img, .how .bigv > .feat > video { margin-top:0 !important; margin-bottom:auto !important; } }
+</style>
 </body>
 </html>
