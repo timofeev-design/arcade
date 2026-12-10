@@ -458,7 +458,7 @@ const world = $("world");
 const im = (src, css, p = world) => { const e = new Image(); e.src = src; e.className = "px"; e.style.cssText = "position:absolute;" + css; p.append(e); return e; };
 im(IMG + "room-lilifit.webp", `left:0;top:0;width:${W}px;height:${H}px`);
 let ac = null;
-const tone = (f, at, dur, type = "square", vol = .07, to) => { if (MUTE) return; try { ac ||= new AudioContext(); } catch (e) { return; }
+const tone = (f, at, dur, type = "square", vol = .07, to) => { if (MUTE) return; try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== "running") ac.resume(); } catch (e) { return; }
   const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
   g.gain.setValueAtTime(vol * .6, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur); };
@@ -1418,6 +1418,14 @@ function ptPlace(ln, cv, hx) {   // до 820 px надпись «ВЕДРО 2/3�
   addEventListener("touchmove", e => { if (e.touches.length !== 1) return; const t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
     const ax = Math.abs(dx) > Math.abs(dy); if (!canScroll(e.target, ax ? dx : 0, ax ? 0 : dy) && e.cancelable) e.preventDefault(); }, { passive:false });
 })();
+</script>
+<script id="ios-audio">   /* звук на iPhone: играет и в беззвучном режиме, а «замороженный» Safari звук размораживается на каждом касании и при возврате на страницу */
+(() => { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  const kick = () => { try { if (typeof MUTE !== "undefined" && MUTE) return; if (typeof musicOn !== "undefined" && !musicOn) return;
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();   // создаём прямо в касании — иначе Safari не даст звук
+      if (ac.state !== "running") { ac.resume(); const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); } } catch (e) {} };
+  ["touchend", "pointerdown", "keydown"].forEach(t => addEventListener(t, kick, { capture:true, passive:true }));
+  addEventListener("pageshow", kick); document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); }); })();
 </script>
 </body>
 </html>

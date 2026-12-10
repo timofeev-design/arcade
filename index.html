@@ -1511,7 +1511,7 @@ const GAME = (() => {
   setInterval(() => { if (!$("ach").classList.contains("show")) return; pix(achCv, STAR_B, SPAL); setTimeout(() => pix(achCv, STAR, SPAL), 140); }, 900);
   // звук: короткие 8-битные сигналы, молчат, если музыка выключена
   let ac = null;
-  const audio = () => { if (!musicOn) return null; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) { return null; } return ac; };
+  const audio = () => { if (!musicOn) return null; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== "running") ac.resume(); } catch (e) { return null; } return ac; };
   function beep(notes, step = .07, type = "square", vol = .05) {
     const a = audio(); if (!a) return; let t = a.currentTime + .01;
     notes.forEach(n => { if (n !== null) { const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = 440 * Math.pow(2, (n - 9) / 12);
@@ -3177,6 +3177,14 @@ window.__marks = { seams: seams.map(pOf), stops: stops.map(pOf) };
     try { const r = go.call(de, { navigationUI:"hide" }); r && r.catch && r.catch(() => {}); } catch (err) {} }, true);
   const rs = () => setTimeout(() => dispatchEvent(new Event("resize")), 120); document.addEventListener("fullscreenchange", rs); document.addEventListener("webkitfullscreenchange", rs);
 })();
+</script>
+<script id="ios-audio">   /* звук на iPhone: играет и в беззвучном режиме, а «замороженный» Safari звук размораживается на каждом касании и при возврате на страницу */
+(() => { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  const kick = () => { try { if (typeof MUTE !== "undefined" && MUTE) return; if (typeof musicOn !== "undefined" && !musicOn) return;
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();   // создаём прямо в касании — иначе Safari не даст звук
+      if (ac.state !== "running") { ac.resume(); const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); } } catch (e) {} };
+  ["touchend", "pointerdown", "keydown"].forEach(t => addEventListener(t, kick, { capture:true, passive:true }));
+  addEventListener("pageshow", kick); document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); }); })();
 </script>
 </body>
 </html>
