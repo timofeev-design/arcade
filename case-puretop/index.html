@@ -1300,5 +1300,21 @@ function ptPlace(ln, cv, hx) {   // до 820 px надпись «ВЕДРО 2/3�
   #cap:not(.mid) .who { font-size:10px !important; }
 }
 </style>
+<style id="mob16">   /* телефон: панель компактнее, реплика крупнее */
+@media (max-width:599px) {
+  #panel { --bh:36px !important; --pg:8px !important; padding-top:calc(10px + var(--pg)) !important; padding-bottom:calc(6px + env(safe-area-inset-bottom)) !important; }
+  #prev, #next { font-size:10px !important; }
+  #dev button { font-size:7px !important; }
+  #cap:not(.mid) .tx { font-size:11px !important; line-height:1.4 !important; }
+  .how > .tabs > button { height:27px !important; }   /* кнопки этапов ниже — окну с работой больше места */
+}
+</style>
+<script id="android-fs">   /* Android: по «Играть» игра на весь экран, по «Выйти» обратно; на iPhone не трогаем */
+(() => { if (!/Android/i.test(navigator.userAgent)) return; const de = document.documentElement;
+  $("play").addEventListener("click", () => { if (!document.fullscreenElement && de.requestFullscreen) de.requestFullscreen({ navigationUI:"hide" }).catch(() => {}); });
+  $("exit").addEventListener("click", () => { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); });
+  document.addEventListener("fullscreenchange", () => setTimeout(() => dispatchEvent(new Event("resize")), 120));
+})();
+</script>
 </body>
 </html>
