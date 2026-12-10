@@ -1462,10 +1462,10 @@ function bossCase(room = 3) {
     f = document.createElement("iframe"); f.title = "Кейс " + G.name;
     f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:300;background:transparent;color-scheme:normal;opacity:0";
     f.setAttribute("allowtransparency", "true"); f.src = G.url + "?embed=1"; document.body.append(f); }
-  f.id = "bossFrame"; document.documentElement.style.overscrollBehavior = "none"; const go = () => { if (!ready || !zoomed) return; f.style.opacity = 1; f.focus(); f.contentWindow.postMessage({ arcadeSound:musicOn }, "*"); f.contentWindow.postMessage(G.msg + "-start", "*"); };
+  f.id = "bossFrame"; document.documentElement.style.overscrollBehavior = "none"; const go = () => { if (!ready || !zoomed) return; f.style.opacity = 1; setTimeout(() => { if (f.isConnected && window.__arcPause) __arcPause(true); }, 500); f.focus(); f.contentWindow.postMessage({ arcadeSound:musicOn }, "*"); f.contentWindow.postMessage(G.msg + "-start", "*"); };
   const onMsg = e => { if (e.source !== f.contentWindow) return;
     if (e.data === G.msg + "-ready") { ready = true; go(); }
-    if (e.data === G.msg + "-exit") { removeEventListener("message", onMsg); f.remove(); let i = N;
+    if (e.data === G.msg + "-exit") { removeEventListener("message", onMsg); if (window.__arcPause) __arcPause(false); f.remove(); let i = N;
       const back = () => { i--; if (i > 0) { cam(i / N); setTimeout(back, 90); } else { view.style.transform = ""; coinBtn.style.visibility = ""; hide(""); bossOn = false; freeze.unlock(); document.documentElement.style.overscrollBehavior = ""; } }; back(); } };
   addEventListener("message", onMsg);
   let i = 0; const tick = () => { i++; cam(i / N); if (i < N) setTimeout(tick, 110); else { zoomed = true; setTimeout(go, 150); } }; tick();
@@ -3185,6 +3185,12 @@ window.__marks = { seams: seams.map(pOf), stops: stops.map(pOf) };
       if (ac.state !== "running") { ac.resume(); const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); } } catch (e) {} };
   ["touchend", "pointerdown", "keydown"].forEach(t => addEventListener(t, kick, { capture:true, passive:true }));
   addEventListener("pageshow", kick); document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); }); })();
+</script>
+<script id="room-pause">   /* пока открыт автомат, комната за ним стоит на паузе: её анимации не крутятся и не держат видеокарту — сайт не тормозит, сколько бы комнат ни открыли */
+(() => { const raf = window.requestAnimationFrame.bind(window); let paused = false, q = [];
+  window.requestAnimationFrame = cb => { if (!paused) return raf(cb); q.push(cb); return 0; };
+  window.__arcPause = on => { if (paused === on) return; paused = on; const v = document.getElementById("view"); if (v) v.style.visibility = on ? "hidden" : "";
+    if (!on) { const l = q; q = []; l.forEach(cb => raf(cb)); } }; })();
 </script>
 </body>
 </html>

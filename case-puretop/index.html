@@ -1488,6 +1488,7 @@ function ptPlace(ln, cv, hx) {   // до 820 px надпись «ВЕДРО 2/3�
   addEventListener("pageshow", kick); document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); }); })();
 </script>
 <script id="perf-js">   /* скорость: на телефоне — облегчённые скрины (.s.webp), соседние страницы и ролики «Фишек» подгружаются заранее, у роликов кадр-заставка */
+const LITE = matchMedia("(max-width:820px)").matches;   // телефон и вертикальный планшет: заранее качаем только соседнее, чтобы не забивать память
 const SMALL = new Set(["c_1.webp", "c_1_hero.webp", "c_2.webp", "c_2_hero.webp", "c_3.webp", "c_3_hero.webp", "de_about.webp", "de_catalog.webp", "de_contacts.webp", "de_main.webp", "de_partners.webp", "de_product.webp", "de_where.webp", "f_color.webp", "f_design_all.webp", "f_logo.webp", "f_proto_all.webp", "p_d_about.webp", "p_d_card.webp", "p_d_catalog.webp", "p_d_main.webp", "p_d_partner.webp", "pr_about.webp", "pr_catalog.webp", "pr_contacts.webp", "pr_main.webp", "pr_partners.webp", "pr_product.webp", "pr_where.webp"]), POSTERS = new Set(["f_areas.mp4", "f_areas_m.mp4", "f_certs.mp4", "f_certs_m.mp4", "f_colors.mp4", "f_colors_m.mp4", "f_truck.mp4", "f_truck_m.mp4"]), SITEQ = "", VBLOB = {};
 function sm(src) { if (innerWidth >= 600) return src; const m = /^(.*?)([^\/?]+)\.webp(\?.*)?$/.exec(src); return m && SMALL.has(m[2] + ".webp") ? m[1] + m[2] + ".s.webp" + (m[3] || "") : src; }
 function vposter(src) { const n = src.split("/").pop().split("?")[0]; return POSTERS.has(n) ? src.replace(/\.mp4(\?.*)?$/, ".poster.jpg") : ""; }
@@ -1499,13 +1500,17 @@ function vsrc(src) { return VBLOB[src] || src; }
     else { const i = new Image(); i.decoding = "async"; i.src = u; (dec && i.decode ? i.decode() : new Promise(r => { i.onload = i.onerror = r; })).catch(() => {}).finally(done); } };
   const add = (u, dec, front) => { if (!u || seen.has(u) || q.some(x => x[0] === u)) return; front ? q.unshift([u, dec]) : q.push([u, dec]); };
   const site = () => { if (typeof PAGES === "undefined" || typeof dev === "undefined") return; const n = PAGES.length, cur = typeof pi !== "undefined" ? pi : 0, U = P => P && P[dev] ? sm(BC + P[dev] + SITEQ) : null;
-    PAGES.forEach(P => add(U(P), false)); [cur - 1, cur + 1].forEach(k => add(U(PAGES[(k + n) % n]), true, true)); };   // соседние страницы — первыми и уже распакованными
+    if (!LITE) PAGES.forEach(P => add(U(P), false)); [cur - 1, cur + 1].forEach(k => add(U(PAGES[(k + n) % n]), true, true)); };   // соседние страницы — первыми и уже распакованными
   const how = () => { if (typeof HOW === "undefined") return; const ph = matchMedia("(max-width:820px)").matches;
-    HOW.forEach(h => (h.subs || []).forEach(([, it]) => { if (!it) return; if (it.shot) add(sm(BC + it.shot), false);
+    (LITE ? [HOW[typeof si !== "undefined" ? si : 0] || HOW[0]] : HOW).forEach(h => (h.subs || []).forEach(([, it]) => { if (!it) return; if (it.shot) add(sm(BC + it.shot), false);
       if (it.feat && /\.mp4/.test(it.img || "")) { const v = BC + (it.imgm && ph ? it.imgm : it.img); add(vposter(v), false, true); add(v, false); } })); };
   const wrap = (n, fn, d) => { const f0 = window[n]; if (typeof f0 !== "function") return; window[n] = function () { const r = f0.apply(this, arguments); setTimeout(() => { fn(); pull(); }, d); return r; }; };
-  wrap("startGame", () => { how(); site(); }, 2500);   // пока игрок читает задачу — тихо качаем этапы и страницы
-  wrap("renderHow", how, 400); wrap("renderSite", site, 400); })();
+  wrap("startGame", () => { how(); if (!LITE) site(); }, 2500);   // пока игрок читает задачу — тихо качаем этапы и страницы
+  wrap("renderHow", how, 400); wrap("renderSite", site, 400);
+  const unload = () => { if (typeof sc === "undefined") return; const P = $("path"), M = $("mapst");   // ушли с экрана — выгружаем его тяжёлое: скрины, живые сайты, ролики; при возврате экран строится заново
+    if (sc !== 1 && P && P.firstChild) P.innerHTML = ""; if (sc !== 2 && M && M.firstChild) M.innerHTML = "";
+    document.querySelectorAll(".scene:not(.on) video").forEach(v => v.pause()); };
+  wrap("render", unload, 0); })();
 </script>
 <style id="feat-top">   /* «Фишки» до 820 px: окно начинается там же, где у макетов, по высоте — ровно по картинке */
 @media (max-width:820px) { .how .bigv > .feat { align-items:flex-start !important; } .how .bigv > .feat > img, .how .bigv > .feat > video { margin-top:0 !important; margin-bottom:auto !important; } }
