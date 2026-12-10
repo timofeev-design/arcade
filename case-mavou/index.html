@@ -777,7 +777,7 @@ new MutationObserver(ms => ms.forEach(m => m.type === "characterData" ? nbNode(m
 </script>
 <script id="skinjs">
 const hh = (a, b) => { let x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
-window.skinK = [2, 2];
+window.skinK = [2, 1];   // телефон: пиксель ×1 — в экран влезает настоящий лабиринт 12×25, а собака, косточки и ошейник мельче (на iPhone каждый пиксель — ровно 3 точки)
 // заставка MAVOU: лабиринт как на экране автомата в зале, змейка-бультерьер обходит его и ест косточки; в углу за стенкой лежит ошейник MAVOU
 const MVDOG = new Image(); MVDOG.src = "mv-dog.png?v=1";
 const spr = (w, h, f, ol = "#1c0c05") => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"), on = [];
@@ -814,7 +814,41 @@ const COLLAR = (() => { const cx = 25.5, cy = 10, rx = 24, ry = 10, T = 11;
 let mv = null;
 // лабиринт «кольцо и комнаты»: вокруг окна «ИГРАТЬ» коридор-кольцо, по краям экрана цепочки комнат с дверями;
 // змейка идёт от старта в левом нижнем углу через комнаты к ошейнику и возвращается по кольцу
-function mvBuild(g, W, H) { const S = 28, C = Math.max(5, Math.floor(W / S)), R = Math.max(7, Math.floor(H / S)), ox = (W - C * S) >> 1, oy = (H - R * S) >> 1;
+// телефон: настоящий лабиринт — один извилистый путь от собаки внизу слева к ошейнику в комнате справа вверху, тупики и несколько петель, чтобы поводок возвращался другой дорогой
+function mvMaze(g, W, H) { const S = 34, C = Math.max(5, Math.floor(W / S)), R = Math.max(7, Math.floor(H / S)), ox = (W - C * S) >> 1, oy = (H - R * S) >> 1;
+  const tb = document.querySelector("#attract .t"), cr = g.canvas.getBoundingClientRect(), br = tb ? tb.getBoundingClientRect() : null, kk = cr.width / W || 1;
+  let p0 = 1, p1 = C - 1, q0 = 1, q1 = R - 1;
+  if (br && br.width) { const L = (br.left - cr.left) / kk - ox, Rt = (br.right - cr.left) / kk - ox, Tp = (br.top - cr.top) / kk - oy, Bt = (br.bottom - cr.top) / kk - oy;
+    p0 = Math.max(1, Math.floor(L / S)); p1 = Math.min(C - 1, Math.max(p0 + 1, Math.ceil(Rt / S))); q0 = Math.max(1, Math.floor(Tp / S)); q1 = Math.min(R - 1, Math.max(q0 + 1, Math.ceil(Bt / S))); }
+  const hidden = (x, y, w, h) => br && br.width && x + w > (br.left - cr.left) / kk && x < (br.right - cr.left) / kk && y + h > (br.top - cr.top) / kk && y < (br.bottom - cr.top) / kk;
+  let sd = C * 131 + R * 7 + 3; const rnd = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };   // один и тот же лабиринт при каждом заходе
+  const blk = (c, r) => c >= p0 && c < p1 && r >= q0 && r < q1, room = { c0:C - 3, c1:C, r0:0, r1:2 }, inR = (c, r) => c >= room.c0 && c < room.c1 && r >= room.r0 && r < room.r1;
+  const Hs = new Set(), Vs = new Set(); for (let c = 0; c < C; c++) for (let r = 0; r <= R; r++) Hs.add(c + "," + r); for (let c = 0; c <= C; c++) for (let r = 0; r < R; r++) Vs.add(c + "," + r);
+  const open = (a, b) => { if (a[0] !== b[0]) Vs.delete(Math.max(a[0], b[0]) + "," + a[1]); else Hs.delete(a[0] + "," + Math.max(a[1], b[1])); };
+  const D = [[1, 0], [-1, 0], [0, 1], [0, -1]], nb = (c, r) => D.map(([dc, dr]) => [c + dc, r + dr]).filter(([n, m]) => n >= 0 && m >= 0 && n < C && m < R && !blk(n, m) && inR(n, m) === inR(c, r));
+  const start = [0, R - 1], seen = new Set([start + ""]), st = [start];
+  while (st.length) { const cur = st[st.length - 1], ns = nb(...cur).filter(n => !seen.has(n + "")); if (!ns.length) { st.pop(); continue; }
+    const pv = st[st.length - 2], dir = pv ? [cur[0] - pv[0], cur[1] - pv[1]] : null, fw = dir && ns.find(n => n[0] - cur[0] === dir[0] && n[1] - cur[1] === dir[1]);
+    const n = fw && rnd() < .8 ? fw : ns[Math.floor(rnd() * ns.length)]; open(cur, n); seen.add(n + ""); st.push(n); }   // чаще прямо — коридоры длиннее, лабиринт спокойнее
+  for (let c = room.c0; c < room.c1; c++) for (let r = room.r0; r < room.r1; r++) nb(c, r).forEach(n => open([c, r], n));   // комната ошейника внутри открыта
+  const goal = [room.c0 - 1, room.r1 - 1]; open([room.c0, room.r1 - 1], goal);   // единственная дверь
+  for (let c = 0; c < C; c++) for (let r = 0; r < R; r++) { if (blk(c, r) || inR(c, r)) continue;   // петли: редкие лишние проходы
+    for (const [n, m] of [[c + 1, r], [c, r + 1]]) if (n < C && m < R && !blk(n, m) && !inR(n, m) && rnd() < .2) open([c, r], [n, m]); }
+  for (const k of [...Hs]) { const [c, r] = k.split(",").map(Number); if (blk(c, r) && blk(c, r - 1)) Hs.delete(k); }   // под окном «ИГРАТЬ» стены не нужны
+  for (const k of [...Vs]) { const [c, r] = k.split(",").map(Number); if (blk(c, r) && blk(c - 1, r)) Vs.delete(k); }
+  const ok = (c, r, dc, dr) => { const n = c + dc, m = r + dr; if (n < 0 || m < 0 || n >= C || m >= R || blk(n, m)) return false; return dc ? !Vs.has(Math.max(c, n) + "," + r) : !Hs.has(c + "," + Math.max(r, m)); };
+  const route = (s, e, avoid) => { const key = p => p[0] + "," + p[1], dist = new Map([[key(s), 0]]), prev = new Map(), q = [[0, s]];
+    while (q.length) { q.sort((a, b) => a[0] - b[0]); const [d, [c, r]] = q.shift(); if (c === e[0] && r === e[1]) break; if (d > dist.get(c + "," + r)) continue;
+      for (const [dc, dr] of D) if (ok(c, r, dc, dr)) { const n = [c + dc, r + dr], nd = d + 1 + (avoid && avoid.has(key(n)) ? 12 : 0);
+        if (nd < (dist.has(key(n)) ? dist.get(key(n)) : 1e9)) { dist.set(key(n), nd); prev.set(key(n), [c, r]); q.push([nd, n]); } } }
+    const out = []; let p = e; while (p) { out.unshift(p); p = prev.get(key(p)); } return out[0] && out[0][0] === s[0] && out[0][1] === s[1] ? out : [s]; };
+  const fwd = route(start, goal), fset = new Set(fwd.map(p => p + "")), back = route(goal, start, fset), cells = fwd.concat(back.slice(1, -1)), M = fwd.length - 1;
+  const cen = ([c, r]) => [ox + c * S + (S >> 1), oy + r * S + (S >> 1)], pts = [];
+  cells.forEach((a, k) => { const A = cen(a), B = cen(cells[(k + 1) % cells.length]); for (let u = 0; u < S; u++) pts.push([A[0] + Math.sign(B[0] - A[0]) * u, A[1] + Math.sign(B[1] - A[1]) * u]); });
+  const bones = []; for (let j = 1; j <= 7; j++) { const i = Math.round(1 + j * (M - 2) / 8); if (i < 1 || i >= M) continue; const [x, y] = cen(cells[i]);
+    if (!hidden(x - 12, y - 6, 24, 12) && !bones.some(b => b[2] === i * S)) bones.push([x, y, i * S]); }
+  return { S, ox, oy, H_: [...Hs].map(k => k.split(",").map(Number)), V_: [...Vs].map(k => k.split(",").map(Number)), pts, bones, M: M * S, col: [ox + room.c0 * S + (3 * S >> 1), oy + room.r0 * S + S] }; }
+function mvBuild(g, W, H) { if (document.getElementById("scr").clientWidth < 600) return mvMaze(g, W, H); const S = 28, C = Math.max(5, Math.floor(W / S)), R = Math.max(7, Math.floor(H / S)), ox = (W - C * S) >> 1, oy = (H - R * S) >> 1;
   const tb = document.querySelector("#attract .t"), cr = g.canvas.getBoundingClientRect(), br = tb ? tb.getBoundingClientRect() : null, kk = cr.width / W || 1;
   let p0 = 1, p1 = C - 1, q0 = 1, q1 = R - 1;   // клетки под окном
   if (br && br.width) { const L = (br.left - cr.left) / kk - ox, Rt = (br.right - cr.left) / kk - ox, Tp = (br.top - cr.top) / kk - oy, Bt = (br.bottom - cr.top) / kk - oy;
