@@ -1330,9 +1330,16 @@ function ptPlace(ln, cv, hx) {   // до 820 px надпись «ВЕДРО 2/3�
   #mapst > .site { grid-template-columns:180px minmax(0, 1fr) !important; margin:-9px -10px 9px !important; width:calc(100% + 20px) !important; max-width:none !important; }
   #mapst .sv { padding:0 0 0 22px !important; margin:0 !important; }
   #mapst .sv .win { width:100% !important; max-width:none !important; }
-  .how > .hsite, #mapst > .site { grid-template-columns:minmax(0, 1fr) calc((100% - 22px) / 4 + 8px) !important; column-gap:0 !important; }   /* окно с работой слева: от «Прототипа» до правого края «Дизайна»; дерево справа, под «Фишками» */
-  .how .sv, #mapst .sv { padding:0 0 0 2px !important; grid-column:1 !important; grid-row:1 !important; }
-  .how .tree, #mapst .tree { grid-column:2 !important; grid-row:1 !important; margin:0 !important; width:180px !important; justify-self:center; }   /* дерево по центру колонки: от окна и от рамки одинаковые отступы */
+  .how > .hsite, #mapst > .site { grid-template-columns:calc((100% - 22px) / 4 + 8px) minmax(0, 1fr) !important; column-gap:0 !important; }   /* дерево слева, окно с работой начинается ровно под кнопкой «Концепты» */
+  .how .sv, #mapst .sv { padding:0 !important; }
+  .how .tree, #mapst .tree { margin-left:20px !important; width:180px !important; }   /* дерево страниц на 20 px правее */
+  #hitfx canvas { translate:0 -60px; }   /* вставка «Ведро 1/3» с ведром и подписью выше на 60 px */
+  .win5 { grid-template-columns:minmax(0, 1fr) minmax(0, 400px) !important; }   /* правая колонка уже — боссу место крупнее */
+  .win5 .wl h2 { margin-top:15px !important; }   /* «Ряд собран!» дальше от босса */
+  .win5 .nums { width:84% !important; align-self:center; margin-left:auto; margin-right:auto; }
+  .win5 .num { padding:9px 6px 8px !important; } .win5 .num b { font-size:18px !important; margin-bottom:6px !important; }
+  .win5 .loot { justify-content:center !important; gap:18px !important; min-height:96px !important; padding:14px 18px !important; }   /* предмет: рамка выше, иконка и подпись вместе по центру */
+  .win5 .loot > img { position:static !important; translate:none !important; height:64px !important; width:64px !important; }
 }
 </style>
 <style id="vt19">   /* вертикальный планшет 600–820: реплики крупнее — текст +4 pt, аватарки крупнее (пиксели целые) */
@@ -1364,15 +1371,40 @@ function ptPlace(ln, cv, hx) {   // до 820 px надпись «ВЕДРО 2/3�
     return r; };
 })();
 </script>
-<style id="dk20">   /* компьютер: окно с работой слева (от «Прототипа» до правого края «Дизайна»), дерево справа под «Фишками», лупа в углу окна */
+<style id="dk20">   /* компьютер: дерево слева, окно с работой от кнопки «Концепты» до правого края, лупа в углу окна */
 @media (min-width:1200px) {
-  .how > .hsite, #mapst > .site { grid-template-columns:minmax(0, 1fr) calc((100% - 22px) / 4 + 8px) !important; column-gap:0 !important; }
-  .how .sv, #mapst .sv { padding:0 0 0 2px !important; grid-column:1 !important; grid-row:1 !important; }
+  .how > .hsite, #mapst > .site { grid-template-columns:calc((100% - 22px) / 4 + 8px) minmax(0, 1fr) !important; column-gap:0 !important; }
+  .how .sv, #mapst .sv { padding:0 !important; }
   .how .sv .bigv, #mapst .sv .win { width:100% !important; max-width:none !important; }
-  .how .tree, #mapst .tree { grid-column:2 !important; grid-row:1 !important; margin:0 !important; width:180px !important; justify-self:center; }
+  .how .tree, #mapst .tree { margin-left:20px !important; width:180px !important; }
   .how .bigv > .zbtn { left:auto !important; right:12px !important; top:12px !important; }
 }
 </style>
+<style id="lines21">   /* планшет горизонтальный и компьютер: дерево страниц связано линиями — от «Главной» вниз ствол, к каждой странице короткая ветка */
+@media (min-width:821px) {
+  .site .tree .trunk { display:block !important; left:13px !important; width:2px !important; background:#6b5f8f !important; }
+  .site .tree .tb.kid::after { content:""; position:absolute; left:13px; top:14px; width:7px; height:2px; background:#6b5f8f; }
+}
+</style>
+<script id="lines21-js">   /* ствол дерева: от низа «Главной» до ветки последней страницы */
+(() => { let q = 0;
+  const fix = () => { q = 0; if (innerWidth < 821) return;
+    document.querySelectorAll(".site .tree").forEach(tr => { if (!tr.offsetParent) return; const kids = tr.querySelectorAll(".tb.kid"), root = tr.querySelector(".tb:not(.kid)"); if (!kids.length || !root) return;
+      let t = tr.querySelector(".trunk"); if (!t) { t = document.createElement("i"); t.className = "trunk"; tr.prepend(t); }
+      const last = kids[kids.length - 1], y1 = root.offsetTop + root.offsetHeight, y2 = last.offsetTop + 16; t.style.top = y1 + "px"; t.style.height = Math.max(0, y2 - y1) + "px"; }); };
+  const later = () => { if (!q) q = requestAnimationFrame(() => requestAnimationFrame(fix)); };
+  new MutationObserver(later).observe(document.body, { childList:true, subtree:true }); addEventListener("resize", later); later(); })();
+</script>
+<script id="tab21-win">   /* горизонтальный планшет, «Победа»: босс на шаг крупнее — шаг в точку экрана (на ретине 2,5×), только если влезает */
+(() => { const fit0 = winFit;
+  winFit = function () { const r = fit0.apply(this, arguments); if (innerWidth < 821 || innerWidth > 1199) return r;
+    const w = $("winst"), wl = w.querySelector(".wl"), pc = w.querySelector(".party"), h2 = wl && wl.querySelector("h2"); if (!pc || !h2) return r;
+    const d = devicePixelRatio || 1, room = Math.min(wl.clientWidth / pc.width, (w.clientHeight - 24 - h2.offsetHeight - 40) / pc.height);
+    const k = Math.min(2.5, Math.floor(room * d) / d), cur = pc.offsetWidth / pc.width;
+    if (k > cur) { pc.style.width = pc.width * k + "px"; pc.style.height = pc.height * k + "px"; }
+    return r; };
+})();
+</script>
 <script id="android-fs">   /* Android: по «Играть» игра на весь экран, по «Выйти» обратно; на iPhone не трогаем */
 (() => { if (!/Android/i.test(navigator.userAgent)) return; const de = document.documentElement;
   $("play").addEventListener("click", () => { if (!document.fullscreenElement && de.requestFullscreen) de.requestFullscreen({ navigationUI:"hide" }).catch(() => {}); });
