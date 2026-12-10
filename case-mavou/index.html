@@ -711,7 +711,7 @@ function render() {
     w.innerHTML = `<div class="win5"><div class="wl"><canvas class="party" width="107" height="92"></canvas><h2>ВЕРТИХВОСТ ПОБЕЖДЁН!</h2></div><div class="wr">
       <div class="nums">${NUMS.map(([a, b]) => `<div class="num"><b>${a}</b><span>${b}</span></div>`).join("")}</div>
       <div class="loot">${lootHTML()}<div><i>ПОЛУЧЕН ПРЕДМЕТ</i><b>${LOOT}</b></div></div>
-      <div class="btns"><a class="bigbtn r tg" href="${"https://t.me/wauhau?text=" + encodeURIComponent("Привет, Михаил! Я Player 2, посмотрел кейс PURETOP. Хочу так же: ")}" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M6 0h1v1H6zM4 1h3v1H4zM2 2h4v1H2zM0 3h5v1H0zM2 4h3v1H2zM2 5h2v1H2zM2 6h1v1H2z"/></svg><span>ХОЧУ ТАК ЖЕ</span></a><button class="bigbtn g" id="tohall">В ЗАЛ</button></div></div></div>`;
+      <div class="btns"><a class="bigbtn r tg" href="${"https://t.me/wauhau?text=" + encodeURIComponent("Привет, Михаил! Я Player 2, посмотрел кейс MAVOU. Хочу так же: ")}" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M6 0h1v1H6zM4 1h3v1H4zM2 2h4v1H2zM0 3h5v1H0zM2 4h3v1H2zM2 5h2v1H2zM2 6h1v1H2z"/></svg><span>ХОЧУ ТАК ЖЕ</span></a><button class="bigbtn g" id="tohall">В ЗАЛ</button></div></div></div>`;
     w.querySelector("a").onclick = e => e.stopPropagation();
     w.querySelector("#tohall").onclick = e => { e.stopPropagation(); zoomOut(); };
     { const lc = w.querySelector(".loot canvas"); if (lc) lootDraw(lc); } saveItem(); { const pc = w.querySelector(".party"); if (innerWidth > 999) fitPix(pc, w.parentElement.clientWidth * .33, w.parentElement.clientHeight - 130); else fitPix(pc, w.parentElement.clientWidth * .6, w.parentElement.clientHeight * .34); bossWin(pc); } say(CLIENT, REVIEW); winFit(); requestAnimationFrame(winFit);
@@ -1511,14 +1511,22 @@ function ptPlace(ln, cv, hx) {   // до 820 px надпись «ВЕДРО 2/3�
       setK = n => { const k = n / dpr; pc.style.width = pc.width * k + "px"; pc.style.height = pc.height * k + "px"; pc.style.setProperty("margin-top", -Math.round(sky * k) + "px", "important"); pc.style.setProperty("margin-bottom", -Math.round(sole * k) + "px", "important");
         const want = innerWidth < 600 ? 28 : 36, mt = parseFloat(getComputedStyle(h2).marginTop) || 0; h2.style.setProperty("margin-top", Math.round(mt + want - (R(h2).top - R(pc).bottom)) + "px", "important"); };   // от босса до заголовка — заметный воздух
     {   // босс крупнее, пока зазоры не станут меньше нормы и босс не выше 30% экрана: шаг — целый пиксель экрана, без мыла
-      const minG = innerWidth < 600 ? 44 : 70, maxH = innerHeight * .24, maxW = R($("scr")).width * (innerWidth < 600 ? .5 : .36); let n = Math.max(1, Math.round(R(pc).height / pc.height * dpr)); setK(n);
+      const minG = innerWidth < 600 ? 44 : 70, maxH = innerHeight * .24, maxW = R($("scr")).width * (innerWidth < 600 ? .5 : .36); let n = +pc.dataset.n0 || Math.max(1, Math.round(R(pc).height / pc.height * dpr)); setK(n);   // считаем от размера до подстройки — повторный вызов не растит босса
       while (n < 40) { setK(n + 1); if (gapOf() < minG || R(pc).height > maxH || R(pc).width > maxW || w.scrollHeight > w.clientHeight + 1) { setK(n); break; } n++; }
-      while (n > 1 && w.scrollHeight > w.clientHeight + 1) setK(--n); }   // не влезает — на шаг мельче
+      while (n > 1 && w.scrollHeight > w.clientHeight + 1) setK(--n); pc.dataset.n0 = n; }   // не влезает — на шаг мельче
+    { const T = (window.WIN_TUNE || {})[innerWidth < 600 ? "phone" : "tab"] || {}; let n = Math.round(R(pc).height / pc.height * dpr);   // правка под кейс: босс на шаги крупнее/мельче
+      if (T.scale) { const n0 = n; n = Math.max(1, Math.round(n * T.scale)); if (n === n0) n += T.scale > 1 ? 1 : -1; setK(n); if (w.scrollHeight > w.clientHeight + 1) setK(n0); } }
     const k = R(pc).height / pc.height, top = R(pc).top + vis(pc) * k - R($("scr")).top, mid = R(nums).top - R(h2).bottom, bot = R($("cap")).top - R(bt).bottom, t = (top + mid + bot) / 3;
-    wl.style.setProperty("translate", "0 " + Math.round(t - top) + "px", "important"); wr.style.setProperty("translate", "0 " + Math.round(bot - t) + "px", "important"); };
-  const tabs = () => { const t = document.querySelector(".how > .tabs"); if (!t) return; const b = [...t.querySelectorAll(":scope > button")], n = b.length; if (n <= 4) return;   // этапов больше четырёх: все в одну строку, на телефоне — 3 + 2 во всю ширину
-    const ph = innerWidth < 600; t.style.setProperty("grid-template-columns", ph ? "repeat(6, minmax(0, 1fr))" : `repeat(${n}, minmax(0, 1fr))`, "important");
-    b.forEach((x, i) => x.style.gridColumn = ph ? (i < 3 ? "span 2" : "span 3") : ""); };
+    wl.style.setProperty("translate", "0 " + Math.round(t - top - (((window.WIN_TUNE || {})[innerWidth < 600 ? "phone" : "tab"] || {}).up || 0)) + "px", "important"); /* up — босс с заголовком выше на столько px */ wr.style.setProperty("translate", "0 " + Math.round(bot - t) + "px", "important"); };
+  const tabs = () => { const t = document.querySelector(".how > .tabs"); if (!t) return; const b = [...t.querySelectorAll(":scope > button")], n = b.length, how = t.parentElement, wide = innerWidth >= 821;
+    const cw0 = $("cwin"); if (cw0) cw0.style.removeProperty("margin-left");
+    requestAnimationFrame(() => { const cw = $("cwin"); if (!cw || !b[1] || !wide) return; cw.style.removeProperty("margin-left");   // без дерева (KTK): окно всё равно от второй вкладки до последней
+      if (cw.parentElement === how) cw.style.setProperty("margin-left", Math.round(R(b[1]).left - R(cw).left) + "px", "important"); });
+    if (n <= 4) return; t.style.removeProperty("grid-template-columns"); b.forEach(x => x.style.gridColumn = "");
+    if (innerWidth < 600) { t.style.setProperty("grid-template-columns", "repeat(6, minmax(0, 1fr))", "important"); b.forEach((x, i) => x.style.gridColumn = i < 3 ? "span 2" : "span 3"); return; }   // телефон: 3 + 2 во всю ширину
+    const cw = $("cwin"); if (wide && cw && cw.offsetParent && cw.parentElement !== how) { const cs = getComputedStyle(t), g = parseFloat(cs.columnGap) || 0, col = R(cw).left - R(t).left - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.borderLeftWidth) || 0) - g;   // этапов больше четырёх: первая вкладка над деревом, остальные ровно над окном
+      t.style.setProperty("grid-template-columns", `${Math.round(col)}px repeat(${n - 1}, minmax(0, 1fr))`, "important"); return; }
+    t.style.setProperty("grid-template-columns", `repeat(${n}, minmax(0, 1fr))`, "important"); };
   const fit = () => { tabs(); task(); win(); };
   const r0 = render; render = function () { const x = r0.apply(this, arguments); requestAnimationFrame(fit); setTimeout(fit, 150); setTimeout(fit, 700); return x; };
   if (typeof renderHow === "function") { const h0 = renderHow; renderHow = function () { const x = h0.apply(this, arguments); tabs(); return x; }; }   // вкладки этапов ровно и после переключения этапа
@@ -1575,5 +1583,25 @@ function vsrc(src) { return VBLOB[src] || src; }
 <style id="feat-top">   /* «Фишки» до 820 px: окно начинается там же, где у макетов, по высоте — ровно по картинке */
 @media (max-width:820px) { .how .bigv > .feat { align-items:flex-start !important; } .how .bigv > .feat > img, .how .bigv > .feat > video { margin-top:0 !important; margin-bottom:auto !important; } }
 </style>
+<style id="case-skin">   /* оформление кейса — как было до переноса: шаблон задаёт только размеры и отступы */
+html body #scr .tree.tree .tb.tb:not(.on) { background-color:rgb(243, 240, 255) !important; color:rgb(7, 4, 15) !important; box-shadow:rgb(7, 4, 15) 0px 0px 0px 2px, rgb(7, 4, 15) 3px 3px 0px 2px !important; }
+html body #scr .tree.tree .tb.tb.on { background-color:rgb(247, 173, 205) !important; color:rgb(7, 4, 15) !important; box-shadow:rgb(7, 4, 15) 0px 0px 0px 2px, rgb(7, 4, 15) 3px 3px 0px 2px !important; }
+html body #scr .tree.tree .th, html body #scr .tree.tree .tot { color:rgb(143, 156, 208) !important; }
+html body #prev { background-color:rgba(0, 0, 0, 0) !important; color:rgb(246, 231, 200) !important; box-shadow:inset 0 0 0 3px rgb(246, 231, 200) !important; }
+html body #scr .pager.pager button, html body #scr .pv.pv, html body #scr .nx.nx { background-color:rgb(243, 240, 255) !important; color:rgb(7, 4, 15) !important; box-shadow:0 0 0 2px rgb(7, 4, 15) !important; }
+html body #bez::before { color:#f6e7c8 !important; }
+</style>
+<style id="zoom-icon">   /* «Увеличить» на всех версиях — одна иконка лупы */
+html body .zbtn .zt { display:none !important; } html body .zbtn { padding:8px !important; gap:0 !important; } html body .zbtn .zic { width:14px !important; height:14px !important; }
+</style>
+<script id="tree-center">   /* дерево страниц на планшете и компьютере: по центру своей колонки — от левого края столько же, сколько до окна с макетом */
+(() => { const R = e => e.getBoundingClientRect();
+  const fit = () => { if (innerWidth < 821) { document.querySelectorAll(".site .tree").forEach(t => t.style.removeProperty("margin-left")); return; }
+    document.querySelectorAll(".site").forEach(s => { const t = s.querySelector(":scope > .tree"), v = s.querySelector(":scope > .sv"); if (!t || !v || !t.offsetParent) return;
+      const cs = getComputedStyle(s), L = R(s).left + (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.borderLeftWidth) || 0), ml = parseFloat(getComputedStyle(t).marginLeft) || 0;
+      const d = ((R(v).left - R(t).right) - (R(t).left - L)) / 2; if (Math.abs(d) >= 1) t.style.setProperty("margin-left", Math.round(ml + d) + "px", "important"); }); };
+  ["renderHow", "renderSite"].forEach(n => { const f0 = window[n]; if (typeof f0 !== "function") return; window[n] = function () { const x = f0.apply(this, arguments); requestAnimationFrame(() => requestAnimationFrame(fit)); setTimeout(fit, 300); return x; }; });
+  addEventListener("resize", () => setTimeout(fit, 120)); })();
+</script>
 </body>
 </html>
