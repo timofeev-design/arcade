@@ -972,7 +972,7 @@ const LAST_SEAM = seams[seams.length - 1];
 // ---------- пиксельные надписи и свечение (рисуются по клеткам, без размытия) ----------
 const CELL = 3; // одна клетка = 3 px картинки
 function textMask(str) {
-  const c = document.createElement("canvas"), g = c.getContext("2d");
+  const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently:true });
   g.font = '8px "Press Start 2P"';
   const w = Math.ceil(g.measureText(str).width); c.width = w; c.height = 8;
   g.font = '8px "Press Start 2P"'; g.textBaseline = "top"; g.fillStyle = "#fff"; g.fillText(str, 0, 0);
@@ -3192,5 +3192,6 @@ window.__marks = { seams: seams.map(pOf), stops: stops.map(pOf) };
   window.__arcPause = on => { if (paused === on) return; paused = on; const v = document.getElementById("view"); if (v) v.style.visibility = on ? "hidden" : "";
     if (!on) { const l = q; q = []; l.forEach(cb => raf(cb)); } }; })();
 </script>
+<script id="sw-reg">if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));   // кэш картинок между заходами (sw.js)</script>
 </body>
 </html>

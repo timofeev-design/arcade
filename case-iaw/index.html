@@ -1357,7 +1357,7 @@ function ptPlace(ln, cv, hx) {   // до 820 px надпись «ВЕДРО 2/3�
 <style id="eq-gaps-lh">@media (max-width:1199px) { #winst .win5 h2 { line-height:1.4 !important; } }</style>
 <script id="eq-gaps">   /* равные зазоры (правило шаблона): «Задача» — босс с подписью по центру свободного места; «Победа» до 820 px — сверху до босса = от заголовка до цифр = от кнопки до реплики */
 (() => { const R = e => e.getBoundingClientRect();
-  const vis = (cv, last) => { try { const g = cv.getContext("2d"), d = g.getImageData(0, 0, cv.width, cv.height).data, W = cv.width, bg = d.slice(0, 4).join();   // первая (или последняя) строка рисунка, отличная от фона
+  const vis = (cv, last) => { try { const t = document.createElement("canvas"); t.width = cv.width; t.height = cv.height; const g = t.getContext("2d", { willReadFrequently:true }); g.drawImage(cv, 0, 0); const d = g.getImageData(0, 0, cv.width, cv.height).data, W = cv.width, bg = d.slice(0, 4).join();   // первая (или последняя) строка рисунка, отличная от фона
       for (let q = 0; q < cv.height; q++) { const y = last ? cv.height - 1 - q : q; for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (d[i + 3] > 20 && [d[i], d[i + 1], d[i + 2], d[i + 3]].join() !== bg) return q; } } } catch (e) {} return 0; };
   const task = () => { if (typeof sc === "undefined" || sc !== 0) return;
     const st = document.querySelector("#s1 .stage"), bs = $("boss"), bn = st && st.querySelector(".bname"), cap = $("cap"), scr = $("scr"); if (!bn || !st.offsetParent) return;
@@ -1481,5 +1481,6 @@ html body .zbtn .zt { display:none !important; } html body .zbtn { padding:8px !
 </script>
 <style id="iaw-win">@media (max-width:599px) { #winst .win5 h2 { max-width:11em !important; margin-left:auto !important; margin-right:auto !important; } }   /* телефон: «Архизавр / повержен!» в две строки */</style>
 <script id="iaw-win-js">window.WIN_TUNE = { phone:{ scale:1.12, up:15 } };   /* телефон, «Победа»: босс на шаг крупнее и на 15 px выше */</script>
+<script id="sw-reg">if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("../sw.js").catch(() => {}));   // кэш картинок между заходами (sw.js)</script>
 </body>
 </html>

@@ -153,5 +153,6 @@ document.getElementById("list").innerHTML = WORKS.map((w, i) => `
     </div>
   </article>`).join("");
 </script>
+<script id="sw-reg">if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("../sw.js").catch(() => {}));   // кэш картинок между заходами (sw.js)</script>
 </body>
 </html>
