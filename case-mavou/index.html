@@ -1642,6 +1642,8 @@ html body .zbtn .zt { display:none !important; } html body .zbtn { padding:8px !
   ["renderHow", "renderSite"].forEach(n => { const f0 = window[n]; if (typeof f0 !== "function") return; window[n] = function () { const x = f0.apply(this, arguments); requestAnimationFrame(() => requestAnimationFrame(fit)); setTimeout(fit, 300); return x; }; });
   addEventListener("resize", () => setTimeout(fit, 120)); })();
 </script>
+<style id="pult-focus">/* на телефоне и планшете без рамки фокуса: «Удар» после «Играть» выглядел выше «Назад» */
+@media (hover:none) and (pointer:coarse) { #panel button:focus, #panel a:focus, #panel button:focus-visible, #panel a:focus-visible { outline:none !important; } }</style>
 <script id="sw-reg">if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("../sw.js").catch(() => {}));   // кэш картинок между заходами (sw.js)</script>
 </body>
 </html>

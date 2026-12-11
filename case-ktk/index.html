@@ -449,7 +449,7 @@
     <div class="deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="ktkc" aria-hidden="true"><span class="kb"><i></i><i></i><i></i><i></i></span><span class="wheel"><img src="wheel.png?v=3" alt=""></span><span class="rgt"><span class="lever"><b></b></span><span class="kb"><i></i><i></i><i></i><i></i></span></span></div>
     <div class="pspace"><span class="wheel big" aria-hidden="true"><img class="col" src="wheel-col.png?v=1" alt=""><img class="rim" src="wheel.png?v=3" alt=""></span></div>
-    <div id="dev" class="off" role="group" aria-label="Версия сайта"><button class="on" data-d="pc">🖥<span class="lb"> ПК</span></button><button data-d="ph">📱<span class="lb"> ТЕЛЕФОН</span></button></div>
+    <div id="dev" class="off" role="group" aria-label="Версия сайта"><button class="on" data-d="pc" aria-label="ПК"><svg class="di" viewBox="0 0 11 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h11v1H0zM0 1h1v6H0zM10 1h1v6h-1zM0 6h11v1H0zM2 2h7v3H2zM5 7h1v2H5zM3 9h5v1H3z"/></svg><span class="lb">ПК</span></button><button data-d="ph" aria-label="Телефон"><svg class="di" viewBox="0 0 7 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 0h5v1H1zM0 1h1v9H0zM6 1h1v9H6zM1 10h5v1H1zM2 2h3v5H2zM3 8h1v1H3z"/></svg><span class="lb">ТЕЛЕФОН</span></button></div>
     <button id="prev"><svg class="ic" viewBox="0 0 5 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v9H4zM3 1h1v7H3zM2 2h1v5H2zM1 3h1v3H1zM0 4h1v1H0z"/></svg><span>НАЗАД</span></button><button id="next"><span>ИГРАТЬ</span><svg class="ic" viewBox="0 0 5 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h1v9H0zM1 1h1v7H1zM2 2h1v5H2zM3 3h1v3H3zM4 4h1v1H4z"/></svg></button>
   </div>
 </div>
@@ -1638,6 +1638,17 @@ html body #winst .btns .bigbtn { white-space:nowrap !important; padding-left:12p
 @media (max-width:599px) { html body .wheel { display:none !important; } html body #panel #dev { align-self:flex-start !important; height:auto !important; } }
 html body #bez::before { background:#2e8b13 !important; color:#fff !important; }
 </style>
+<style id="ktk-lever-h">/* рычаг по высоте кнопок пульта: видимая рамка = высота «Назад» */
+html body #panel .ktkc { height:calc(var(--kh, 42px) - 6px) !important; box-sizing:border-box !important; padding-top:0 !important; padding-bottom:0 !important; align-self:center !important; box-shadow:0 0 0 3px #050705, inset 0 0 0 2px #3a4535 !important; }
+html body #panel .ktkc .lever { height:calc(var(--kh, 42px) - 12px) !important; }
+html body #panel .ktkc .lever b { height:calc(var(--kh, 42px) - 26px) !important; }
+html body #panel .ktkc .kb { grid-template-columns:repeat(2, calc((var(--kh, 42px) - 18px) * .6)) !important; gap:4px !important; }
+html body #panel .ktkc .kb i { width:auto !important; height:calc((var(--kh, 42px) - 22px) / 2) !important; }
+</style>
+<script id="ktk-lever-h-js">(() => { const set = () => { const b = document.getElementById("prev"), pn = document.getElementById("panel"); if (!b || !pn || !b.offsetHeight) return; pn.style.setProperty("--kh", b.offsetHeight + "px"); };
+  addEventListener("resize", () => requestAnimationFrame(set)); addEventListener("load", set); new ResizeObserver(set).observe(document.getElementById("prev")); set(); })();</script>
+<style id="pult-focus">/* на телефоне и планшете без рамки фокуса: «Удар» после «Играть» выглядел выше «Назад» */
+@media (hover:none) and (pointer:coarse) { #panel button:focus, #panel a:focus, #panel button:focus-visible, #panel a:focus-visible { outline:none !important; } }</style>
 <script id="sw-reg">if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("../sw.js").catch(() => {}));   // кэш картинок между заходами (sw.js)</script>
 </body>
 </html>

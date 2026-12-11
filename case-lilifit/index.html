@@ -1493,6 +1493,8 @@ html body .zbtn .zt { display:none !important; } html body .zbtn { padding:8px !
     const d = devicePixelRatio || 1, n = Math.round(R(pc).width / pc.width * d), n2 = Math.max(1, n - Math.max(1, Math.round(n * .15)));   // на шаг мельче, шаг — целый пиксель экрана
     pc.style.setProperty("width", pc.width * n2 / d + "px", "important"); pc.style.setProperty("height", pc.height * n2 / d + "px", "important"); fitTxt(h2); return x; }; })();
 </script>
+<style id="pult-focus">/* на телефоне и планшете без рамки фокуса: «Удар» после «Играть» выглядел выше «Назад» */
+@media (hover:none) and (pointer:coarse) { #panel button:focus, #panel a:focus, #panel button:focus-visible, #panel a:focus-visible { outline:none !important; } }</style>
 <script id="sw-reg">if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("../sw.js").catch(() => {}));   // кэш картинок между заходами (sw.js)</script>
 </body>
 </html>
