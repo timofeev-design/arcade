@@ -929,17 +929,10 @@ ROOMS.forEach((r, i) => {
   if (r.final) { finX = x - r.from; finCab = x + r.cab - r.from; }
   if (i === 0) {
     // кошка лежит на автомате (настоящая кошка, 1 пиксель рисунка = 1 px мира)
-    // кошка сидит на правом краю автомата и помахивает хвостом; при поглаживании жмурится (кадр love)
+    // кошка лежит на автомате; при поглаживании жмурится и улыбается (кадр love — те же пиксели, глаза закрыты)
     const hc = (src, vis) => { const e = new Image(); e.src = src; e.alt = "";
-      e.style.cssText = `left:918px;top:252px;width:82px;height:132px;image-rendering:pixelated;filter:brightness(.92) saturate(.95);${vis ? "" : "visibility:hidden"}`; world.append(e); return e; };
-    const body = hc("img/fx/cat2-hall.png", 1), love = hc("img/fx/cat2-hall-love.png", 0);
-    body.className = "hallcat"; love.className = "hallcat-love";
-    const tails = [0, 1, 2, 3, 4].map(k => hc(`img/fx/cat2-hall-t${k}.png`, k === 2));
-    let tk = 2;
-    setInterval(() => {                                                 // хвост качается туда-обратно: 0→4→0, без скачков
-      const k = [2, 3, 4, 4, 3, 2, 1, 0, 0, 1][Math.floor(performance.now() / 170) % 10];
-      if (k !== tk) { tails[tk].style.visibility = "hidden"; tails[k].style.visibility = "visible"; tk = k; }
-    }, 60);
+      e.style.cssText = `left:831px;top:255px;width:195px;height:129px;image-rendering:pixelated;filter:brightness(.92) saturate(.95);${vis ? "" : "visibility:hidden"}`; world.append(e); return e; };
+    hc("img/fx/cat2-hall.png", 1).className = "hallcat"; hc("img/fx/cat2-hall-love.png", 0).className = "hallcat-love";
   }
   x += r.to - r.from;
   spans.push([start, x]);
@@ -1827,27 +1820,15 @@ ROOMS.forEach((r, i) => { const e = mk("div", `left:${RX(i, r.from)}px;width:${r
     g.drawImage(roomImg, XL[7] - 3, YL[1] - 1, 3, eh, XL[3] - 3 - gx, YL[1] - 1 - gy, 3, eh);              // левый край Т
     if (vis) for (const [dx, dy] of p.cells) { const r = row + dy; if (r >= 0) cell(p.tile, col + dx, r); }
   }]);
-  // кошка у дощечек: смотрит на них и трогает лапой — дощечка вздрагивает
+  // кошка сидит, к поднятой лапе прилипла дощечка: трясёт лапой, дощечка болтается — не отлипает; передышка, и снова
   const R = 1, bx = 1352, by = 808, cf = "filter:brightness(.82) saturate(.9)";
-  const plank = mk("div", `left:${RX(R, 1254)}px;top:768px;width:102px;height:46px;background:url(img/room-puretop.webp) -1254px -768px no-repeat;image-rendering:pixelated;pointer-events:none`);
-  // кадры отражены: кошка смотрит влево, на дощечки. ax — середина задних лап в отражённом кадре
-  const CF = { sit:["01", 87, 147, 50], glue:["10", 112, 153, 72] }, ce = {};
-  for (const k in CF) { const [n, w, h, ax] = CF[k];
-    ce[k] = im(`img/fx/cat2-${n}.png`, `left:${RX(R, bx + 40) - ax}px;top:${by - h}px;width:${w}px;height:${h}px;transform:scaleX(-1);visibility:hidden;${cf}`); }
-  // припала к полу, передние лапы на дощечке
-  ce.paw = im("img/fx/cat2-11.png", `left:${RX(R, 1338)}px;top:${by - 116}px;width:168px;height:116px;transform:scaleX(-1);visibility:hidden;${cf}`);
-  let cur = "";
+  const pf = [0, 1, 2, 3, 4].map(k => im(`img/fx/cat2-plank${k}.png`, `left:${RX(R, bx + 40) - 72}px;top:${by - 153}px;width:125px;height:153px;transform:scaleX(-1);visibility:${k === 2 ? "visible" : "hidden"};${cf}`));
+  const SHAKE = [2, 3, 4, 4, 3, 2, 1, 0, 0, 1];
+  let cur = 2;
   live.push([R, t => {
-    // трогает дощечку — лапа прилипла, кошка тянет её на себя рывками, дощечка тащится следом;
-    // отлипла — трясёт лапой в клею, ей противно
-    // лапы прилипли к дощечке намертво: серия рывков, передышка, рывки сильнее — дощечка тащится следом и не отлипает
-    const k = "paw";
-    if (k !== cur) { if (cur) ce[cur].style.visibility = "hidden"; ce[k].style.visibility = "visible"; cur = k; }
-    const c = t / 1000 % 6;
-    const n = c < 1.5 ? Math.floor(c / .3) % 2 : c < 2.6 ? 0 : c < 4.4 ? Math.floor((c - 2.6) / .2) % 2 * 2 : c < 5 ? 3 : 0;   // 0 — лапы у дощечки, 1 — тянет, 2 — тянет сильнее, 3 — повисла, упираясь
-    const dx = [0, 3, 5, 6][n];
-    ce.paw.style.translate = `${dx}px 0`;
-    plank.style.transform = n ? `translate(${dx}px, ${n > 1 ? -2 : -1}px)` : "";
+    const c = t / 1000 % 3.6;
+    const k = c < 2 ? SHAKE[Math.floor(c / .09) % SHAKE.length] : 2;      // 2 с трясёт, 1,6 с смотрит на дощечку
+    if (k !== cur) { pf[cur].style.visibility = "hidden"; pf[k].style.visibility = "visible"; cur = k; }
   }]);
 })();
 
@@ -2089,10 +2070,9 @@ ROOMS.forEach((r, i) => { const e = mk("div", `left:${RX(i, r.from)}px;width:${r
       g.fillStyle = "rgba(255,70,60,.7)"; line(l.x, l.y, a);
     }
     g.clearRect(Math.floor(744 / LP), Math.floor(222 / LP), Math.ceil(290 / LP), Math.ceil(470 / LP));     // автомат — перед лучами
-    g.clearRect(Math.floor(840 / LP), Math.floor(40 / LP), Math.ceil(180 / LP), Math.ceil(192 / LP));      // кошка на крыше автомата — тоже перед лучами
   }]);
   // кошка танцует у колонки: подпрыгивает в такт и машет лапой
-  const bx = 930, by = 231, cf = "filter:brightness(.82) saturate(.8)";   // танцует на крыше автомата, над вывеской
+  const bx = 372, by = 675, cf = "filter:brightness(.8) saturate(.8)";   // танцует в пустой нише-шкафу слева
   const fr = [["07g", 125, 178, 62, 0], ["06g", 133, 156, 55, 0], ["07g", 125, 178, 62, 1], ["06g", 133, 156, 55, 1]].map(([n, w, h, ax, fl]) =>
     im(`img/fx/cat2-${n}.png`, `left:${RX(R, bx + 40) - (fl ? w - ax : ax)}px;top:${by - h}px;width:${w}px;height:${h}px;visibility:hidden;${fl ? "transform:scaleX(-1);" : ""}${cf}`));
   // в тёмных очках; поза меняется раз в два такта, между ними мягко пружинит на целые пиксели
@@ -2175,17 +2155,16 @@ ROOMS.forEach((r, i) => { const e = mk("div", `left:${RX(i, r.from)}px;width:${r
     });
   }]);
   const [lx, ly] = M.lounger;
-  // кошка крадётся по парапету крыши, у края садится и смотрит на ночной город, потом идёт обратно
-  const PY = 463, X0 = 1110, X1 = 1560, SP = 16, LOOK = 5, cf = "filter:brightness(.72) saturate(.85) hue-rotate(-8deg)";
-  const walk = im("img/fx/cat2-11s.png", `left:0;top:${PY - 78}px;width:109px;height:78px;${cf}`);
-  const sit = im("img/fx/cat2-05s.png", `left:0;top:${PY - 108}px;width:58px;height:108px;visibility:hidden;${cf}`);
-  const WT = (X1 - X0) / SP, TOT = 2 * (WT + LOOK);
+  // кошка сидит на парапете спиной к нам и смотрит на ночной город
+  const cl = RX(R, 1300) - 22, ct = 463 - 97 + 4, CF = "filter:brightness(.72) saturate(.85) hue-rotate(-8deg)";
+  // хвост свисает с парапета и лениво качается (13 кадров, по синусу)
+  const bt = [...Array(13)].map((_, k) => im(`img/fx/cat2-btail${k}.png`, `left:${cl + 6}px;top:${ct + 95}px;width:25px;height:27px;${CF};visibility:${k === 6 ? "visible" : "hidden"}`));
+  im("img/fx/cat2-back.png", `left:${cl}px;top:${ct}px;width:45px;height:97px;${CF}`);
+  let btk = 6;
   live.push([R, t => {
-    const c = t / 1000 % TOT, back = c >= WT + LOOK, cc = back ? c - WT - LOOK : c, walking = cc < WT;
-    const x = Math.round(back ? (walking ? X1 - cc * SP : X0) : (walking ? X0 + cc * SP : X1));
-    walk.style.visibility = walking ? "visible" : "hidden"; sit.style.visibility = walking ? "hidden" : "visible";
-    if (walking) { walk.style.left = (RX(R, x) - 55) + "px"; walk.style.transform = back ? "scaleX(-1)" : ""; walk.style.translate = `0 ${Math.floor(c / .32) % 2 ? -1 : 0}px`; }
-    else { sit.style.left = (RX(R, x) - 29) + "px"; sit.style.transform = back ? "scaleX(-1)" : ""; }
+    const s = Math.sin(t / 650) * 0.8 + Math.sin(t / 1700) * 0.2;   // плавно, с лёгкой неровностью
+    const k = Math.max(0, Math.min(12, Math.round(6 + 6 * s)));
+    if (k !== btk) { bt[btk].style.visibility = "hidden"; bt[k].style.visibility = "visible"; btk = k; }
   }]);
 })();
 
@@ -2405,28 +2384,22 @@ ROOMS.forEach((r, i) => { const e = mk("div", `left:${RX(i, r.from)}px;width:${r
 // Кадры — настоящая кошка, 1 пиксель рисунка = 1 px мира; ax — середина корпуса, по ней кадры стоят в одной точке.
 (() => {
   const R = 6, cx = 500, fy = 728;
-  const F = { watch:["05m", 80, 143, 40], up:["07m", 111, 158, 55], side:["06m", 118, 138, 49], stretch:["04m", 138, 151, 69], proud:["08m", 82, 132, 52], crouch:["11m", 149, 103, 62], jump:["12m", 156, 112, 70, 26], fa:["fall-a", 114, 157, 51], fb:["fall-b", 110, 158, 58], fc:["fall-c", 126, 152, 44], fd:["fall-d", 145, 142, 33], fe:["fall-e", 153, 127, 15], ff:["fall-f", 157, 109, 1] };
+  const F = { watch:["05m", 80, 143, 40], up:["07m", 111, 158, 55], side:["06m", 118, 138, 49], stretch:["04m", 138, 151, 69], proud:["08m", 82, 132, 52], crouch:["11m", 149, 103, 62], jump:["12m", 156, 112, 70, 26], sw0:["sw0", 134, 139, 49], sw1:["sw1", 134, 139, 49], sw2:["sw2", 134, 139, 49], sw3:["sw3", 134, 139, 49] };
   const el = {};
   for (const k in F) { const [n, w, h, ax, up = 0] = F[k];
     el[k] = im(`img/fx/cat2-${n}.png`, `left:${RX(R, cx) - ax}px;top:${fy - h - up}px;width:${w}px;height:${h}px;visibility:hidden;pointer-events:none`); }
   // повторяет за девушкой на экране, с запаздыванием 0,4 с: то же расписание, что у неё (5 упражнений по 2,6 с и отдых 1,6 с).
-  // На каждом повторе — её поза, между повторами снова смотрит на экран. Руки вверх — встаёт на задние лапы и на втором повторе падает.
-  const MAP = { squat:"crouch", up:"up", lunge:"side", jump:"jump", bend:"stretch" };
-  const PLAN = [["squat", 2], ["up", 2], ["lunge", 2], ["jump", 3], ["bend", 2]], STEP = 2.6, ALL = STEP * 5, REST = 1.6;
-  const FALL = [["fa", .14], ["fb", .14], ["fa", .1], ["fc", .1], ["fd", .08], ["fe", .07], ["ff", 9]];
+  // Каждое упражнение держит одну позу; в начале упражнения полсекунды смотрит на экран — «переняла» и повторяет.
+  // Её прыжки кошка не повторяет: тянется вбок и плавно качается — вот-вот упадёт, но удерживается.
+  const MAP = { squat:"crouch", up:"up", lunge:"side", jump:"sw", bend:"stretch" };
+  const PLAN = ["squat", "up", "lunge", "jump", "bend"], STEP = 2.6, ALL = STEP * 5, REST = 1.6;
+  const WOB = [0, 1, 2, 3, 3, 3, 2, 1, 0, 0];
   let cur = null;
   live.push([R, t => {
-    const c = (t / 1000 - .4 + 100) % (ALL + REST), step = Math.floor(c / STEP);
+    const c = (t / 1000 - .4 + 100) % (ALL + REST), step = Math.floor(c / STEP), ph = c - step * STEP;
     let k = "watch";
     if (c >= ALL) k = "proud";
-    else {
-      const [name, reps] = PLAN[step], r = (c - step * STEP) / STEP * reps, rep = Math.floor(r), ph = r - rep;
-      if (name === "up" && rep === reps - 1 && ph > .4) {                 // тянется вверх — шатается — падает
-        let d = (ph - .4) * STEP / reps; k = "ff";
-        for (const [n, dt] of FALL) { if (d < dt) { k = n; break; } d -= dt; }
-      } else if (name === "lunge" && rep === 0) k = "ff";                // лежит весь первый выпад, на втором догоняет
-      else if (ph > .2 && ph < .8) k = MAP[name];
-    }
+    else if (ph > .5) { k = MAP[PLAN[step]]; if (k === "sw") k = "sw" + WOB[Math.floor((ph - .5) / .2) % WOB.length]; }
     if (k !== cur) { if (cur) el[cur].style.visibility = "hidden"; el[k].style.visibility = "visible"; cur = k; }
   }]);
 })();
@@ -2525,12 +2498,12 @@ false && (() => {
 (() => {
   const PINK = { "#":"#ff4fd8", w:"#ffd6f4" };
   // холл: кошку на автомате можно погладить — жмурится, сердечки
-  EGG(0, 918, 252, 82, 132, "Погладить кошку", () => {
+  EGG(0, 840, 258, 180, 126, "Погладить кошку", () => {
     GAME.purr();                                                       // мурчит и жмурится от удовольствия
     const b = world.querySelector(".hallcat"), l = world.querySelector(".hallcat-love");
     if (b && l) { b.style.visibility = "hidden"; l.style.visibility = "visible";
       clearTimeout(l._t); l._t = setTimeout(() => { l.style.visibility = "hidden"; b.style.visibility = "visible"; }, 2600); }
-    eggFx(RX(0, 959), 240, HEART, PINK, 3);
+    eggFx(RX(0, 960), 240, HEART, PINK, 3);
   }, { cat:true, notes:[] });
   // PURETOP: тетрис — «линия собрана», стакан вспыхивает
   EGG(1, 796, 311, 189, 231, "Тетрис на экране", () => {
