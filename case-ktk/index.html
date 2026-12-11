@@ -1647,6 +1647,8 @@ html body #panel .ktkc .kb i { width:auto !important; height:calc((var(--kh, 42p
 </style>
 <script id="ktk-lever-h-js">(() => { const set = () => { const b = document.getElementById("prev"), pn = document.getElementById("panel"); if (!b || !pn || !b.offsetHeight) return; pn.style.setProperty("--kh", b.offsetHeight + "px"); };
   addEventListener("resize", () => requestAnimationFrame(set)); addEventListener("load", set); new ResizeObserver(set).observe(document.getElementById("prev")); set(); })();</script>
+<style id="ktk-wheel-tab">/* вертикальный планшет: без руля, как на телефоне */
+@media (min-width:600px) and (max-width:820px) { html body .wheel { display:none !important; } html body #panel .pspace { flex:1 1 auto !important; width:auto !important; height:0 !important; margin:0 !important; } }</style>
 <style id="pult-focus">/* на телефоне и планшете без рамки фокуса: «Удар» после «Играть» выглядел выше «Назад» */
 @media (hover:none) and (pointer:coarse) { #panel button:focus, #panel a:focus, #panel button:focus-visible, #panel a:focus-visible { outline:none !important; } }</style>
 <script id="sw-reg">if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("../sw.js").catch(() => {}));   // кэш картинок между заходами (sw.js)</script>
