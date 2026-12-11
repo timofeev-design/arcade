@@ -930,8 +930,8 @@ ROOMS.forEach((r, i) => {
   if (i === 0) {
     // кошка лежит на автомате (настоящая кошка, 1 пиксель рисунка = 1 px мира)
     // кошка лежит на автомате; при поглаживании жмурится и улыбается (кадр love — те же пиксели, глаза закрыты)
-    const hc = (src, vis) => { const e = new Image(); e.src = src; e.alt = "";
-      e.style.cssText = `left:831px;top:255px;width:195px;height:129px;image-rendering:pixelated;filter:brightness(.92) saturate(.95);${vis ? "" : "visibility:hidden"}`; world.append(e); return e; };
+    const hc = (src, vis) => { const e = new Image(); e.srcset = `${src.replace(".png", "-1x.png")} 1x, ${src} 2x`; e.src = src; e.alt = "";   // на retina 1 пиксель рисунка = 1 точка экрана
+      e.style.cssText = `left:903px;top:319px;width:98px;height:65px;image-rendering:pixelated;filter:brightness(.92) saturate(.95);${vis ? "" : "visibility:hidden"}`; world.append(e); return e; };
     hc("img/fx/cat2-hall.png", 1).className = "hallcat"; hc("img/fx/cat2-hall-love.png", 0).className = "hallcat-love";
   }
   x += r.to - r.from;
@@ -2498,12 +2498,12 @@ false && (() => {
 (() => {
   const PINK = { "#":"#ff4fd8", w:"#ffd6f4" };
   // холл: кошку на автомате можно погладить — жмурится, сердечки
-  EGG(0, 840, 258, 180, 126, "Погладить кошку", () => {
+  EGG(0, 900, 316, 104, 68, "Погладить кошку", () => {
     GAME.purr();                                                       // мурчит и жмурится от удовольствия
     const b = world.querySelector(".hallcat"), l = world.querySelector(".hallcat-love");
     if (b && l) { b.style.visibility = "hidden"; l.style.visibility = "visible";
       clearTimeout(l._t); l._t = setTimeout(() => { l.style.visibility = "hidden"; b.style.visibility = "visible"; }, 2600); }
-    eggFx(RX(0, 960), 240, HEART, PINK, 3);
+    eggFx(RX(0, 976), 300, HEART, PINK, 3);
   }, { cat:true, notes:[] });
   // PURETOP: тетрис — «линия собрана», стакан вспыхивает
   EGG(1, 796, 311, 189, 231, "Тетрис на экране", () => {
