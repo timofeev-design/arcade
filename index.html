@@ -2312,74 +2312,34 @@ ROOMS.forEach((r, i) => { const e = mk("div", `left:${RX(i, r.from)}px;width:${r
   }]);
 })();
 
-// 6. LiliFit: круги загораются по очереди, на каждом — своё упражнение; девушка нарисована «на костях»
+// 6. LiliFit: на экране Лиля (её позы — генерации в двойной плотности: на retina 1 пиксель рисунка = 1 точка экрана) делает круг упражнений;
+// круги внизу загораются по очереди: наклон влево, вправо, мостик, снова влево и вправо — и в конце машет рукой.
 (() => {
-  const L = FX.lilifit, [gx0, gy0, gx1, gy1] = L.girl, R = 6, P = 3;           // P — размер её пикселя в мире
+  const L = FX.lilifit, [gx0, gy0, gx1, gy1] = L.girl, R = 6;
   mk("div", `left:${RX(R, gx0)}px;top:${gy0}px;width:${gx1 - gx0}px;height:${gy1 - gy0}px;background:rgb(${L.bg})`);
-  const CW = 40, CH = 46, baseX = 19, baseY = 41;                              // холст в её пикселях; ступни на baseY
-  const cv = mk("canvas", `left:${RX(R, (gx0 + gx1) / 2) - baseX * P}px;top:${gy1 - 3 - baseY * P}px;width:${CW * P}px;height:${CH * P}px;image-rendering:pixelated;pointer-events:none`);
-  cv.width = CW; cv.height = CH; const g = cv.getContext("2d");
-  const C = { hair:"#674f47", hairD:"#453332", skin:"#f3c7af", skinD:"#e0a98d", top:"#f78867", leg:"#84838a", legD:"#6c6b72", shoe:"#c4826f" };
-  // позы: таз (x, высота), стопы, наклон корпуса, углы рук (0 — вниз, π — вверх, + вперёд), локти
-  const POSE = {
-    stand:  { hx:0, hy:18, ff:[1,0], fb:[-1,0], tor:0,    aF:[0.15,0.1],  aB:[-0.1,0.1] },
-    squat:  { hx:-3, hy:11, ff:[2,0], fb:[0,0], tor:0.55, aF:[1.55,0],    aB:[1.45,0] },
-    up:     { hx:0, hy:18, ff:[1,0], fb:[-1,0], tor:-0.05, aF:[2.95,0],   aB:[3.05,0] },
-    lunge:  { hx:0, hy:12, ff:[7,0], fb:[-7,1], tor:0,    aF:[-0.5,1.9],  aB:[-0.4,1.9] },
-    jump:   { hx:0, hy:23, ff:[2,4], fb:[-1,4], tor:0.1,  aF:[2.9,0],     aB:[3.0,0] },
-    bend:   { hx:-2, hy:18, ff:[1,0], fb:[-1,0], tor:1.45, aF:[0.05,0],   aB:[-0.05,0] },
-  };
-  const PLAN = [["squat", 2], ["up", 2], ["lunge", 2], ["jump", 3], ["bend", 2]];   // круг → упражнение и повторы
-  const mix = (A, B, k) => { const o = {}; for (const n in A) o[n] = Array.isArray(A[n]) ? A[n].map((v, i) => v + (B[n][i] - v) * k) : A[n] + (B[n] - A[n]) * k; return o; };
-  const dot = (x, y, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
-  function seg(x0, y0, x1, y1, w, c) {                                         // толстая пиксельная «кость»
-    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2));
-    g.fillStyle = c;
-    for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n;
-      g.fillRect(Math.round(x - (w - 1) / 2), Math.round(y - (w - 1) / 2), w, w); }
-  }
-  function knee(hx, hy, fx, fy, L1, L2) {                                       // колено сгибается вперёд
-    const dx = fx - hx, dy = fy - hy, d = Math.min(L1 + L2 - 0.01, Math.hypot(dx, dy));
-    const a = Math.atan2(dy, dx), b = Math.acos((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d));
-    return [hx + Math.cos(a - b) * L1, hy + Math.sin(a - b) * L1];
-  }
-  function draw(q, t) {
-    g.clearRect(0, 0, CW, CH);
-    const ox = baseX, oy = baseY, hip = [ox + q.hx, oy - q.hy];
-    const sh = [hip[0] + Math.sin(q.tor) * 12, hip[1] - Math.cos(q.tor) * 12];
-    const leg = (f, col, colS) => { const fp = [ox + f[0], oy - f[1]], k = knee(hip[0], hip[1], fp[0], fp[1], 9, 9);
-      seg(hip[0], hip[1], k[0], k[1], 3, col); seg(k[0], k[1], fp[0], fp[1], 2, col); g.fillStyle = colS; g.fillRect(Math.round(fp[0]) - 1, Math.round(fp[1]), 4, 1); };
-    const arm = (a, col) => { const [ua, el] = a, e = [sh[0] + Math.sin(ua + q.tor * 0) * 6, sh[1] + Math.cos(ua) * 6];
-      const fa = ua + el; seg(sh[0], sh[1] + 1, e[0], e[1], 2, col); seg(e[0], e[1], e[0] + Math.sin(fa) * 6, e[1] + Math.cos(fa) * 6, 2, col); };
-    arm(q.aB, C.skinD); leg(q.fb, C.legD, C.shoe);
-    seg(hip[0], hip[1], hip[0] + (sh[0] - hip[0]) * 0.35, hip[1] + (sh[1] - hip[1]) * 0.35, 4, C.leg);      // пояс леггинсов
-    seg(hip[0] + (sh[0] - hip[0]) * 0.3, hip[1] + (sh[1] - hip[1]) * 0.3, hip[0] + (sh[0] - hip[0]) * 0.55, hip[1] + (sh[1] - hip[1]) * 0.55, 3, C.skin);
-    seg(hip[0] + (sh[0] - hip[0]) * 0.55, hip[1] + (sh[1] - hip[1]) * 0.55, sh[0], sh[1], 4, C.top);
-    leg(q.ff, C.leg, C.shoe);
-    const hd = [sh[0] + Math.sin(q.tor) * 4, sh[1] - Math.cos(q.tor) * 4];                                  // голова
-    g.fillStyle = C.skin; g.fillRect(Math.round(hd[0]) - 2, Math.round(hd[1]) - 3, 5, 6);
-    g.fillStyle = C.hair; g.fillRect(Math.round(hd[0]) - 2, Math.round(hd[1]) - 4, 5, 2); g.fillRect(Math.round(hd[0]) - 3, Math.round(hd[1]) - 3, 2, 3);
-    const sw = Math.sin(t / 160) * 1.2;                                                                     // хвостик качается
-    seg(hd[0] - 3, hd[1] - 2, hd[0] - 5 - Math.cos(q.tor), hd[1] + 2 + sw, 2, C.hairD);
-    dot(hd[0] + 2, hd[1] - 1, "#3a2b2b");
-    arm(q.aF, C.skin);
-  }
+  const cx = Math.round((gx0 + gx1) / 2), fy = 451;                            // середина коврика и низ носков
+  const dense = (e, src) => { e.srcset = `${src.replace(".png", "-1x.png")} 1x, ${src} 2x`; e.style.zIndex = 2; return e; };   // над лучом прожектора, иначе он её высветляет
+  dense(im("img/fx/lili-mat.png", `left:${RX(R, cx) - 33}px;top:${fy - 5}px;width:67px;height:9px;pointer-events:none`), "img/fx/lili-mat.png");
+  const S = { stand:[54, 116, 115, 26], wave:[49, 112, 111, 28], bend:[57, 113, 111, 16], bridge:[102, 42, 41, 51] };   // w, h, низ стоп, x стоп
+  const el = {};
+  const put = (key, n, flip) => { const [w, h, yb, fx] = S[n];
+    el[key] = dense(im(`img/fx/lili-${n}.png`, `left:${RX(R, cx) - (flip ? w - fx : fx)}px;top:${fy - yb}px;width:${w}px;height:${h}px;visibility:hidden;pointer-events:none;${flip ? "transform:scaleX(-1);" : ""}`), `img/fx/lili-${n}.png`); };
+  put("stand", "stand"); put("wave", "wave"); put("bendR", "bend"); put("bendL", "bend", 1); put("bridge", "bridge");
+  const PLAN = ["bendL", "bendR", "bridge", "bendL", "bendR"];
   const bar = mk("div", `left:${RX(R, 811)}px;top:302px;width:0;height:13px;background:#f6e2db`);
   const dots = [822, 867, 899, 935, 966].map(x => mk("div", `left:${RX(R, x) - 9}px;top:460px;width:18px;height:18px;border-radius:50%;box-sizing:border-box;border:3px solid #ff8a6a;background:#ffd8cb;opacity:0;transition:opacity .3s`));
   const STEP = 2.6, ALL = STEP * 5, REST = 1.6;
+  let cur = null;
   live.push([R, t => {
-    const c = t / 1000 % (ALL + REST), step = Math.min(4, Math.floor(c / STEP)), done = c >= ALL;
+    const c = t / 1000 % (ALL + REST), step = Math.min(4, Math.floor(c / STEP)), done = c >= ALL, ph = c - step * STEP;
     dots.forEach((d, k) => { d.style.opacity = k < step || done ? 1 : k === step ? 0.55 + 0.45 * Math.sin(t / 180) : 0; d.style.borderColor = k === step && !done ? "#ffffff" : "#ff8a6a"; });
     const left = Math.round(163 * (1 - Math.min(1, c / ALL)));
     bar.style.width = left + "px"; bar.style.left = (RX(R, 811) + 163 - left) + "px";
-    let q;
-    if (done) q = POSE.stand;
-    else {
-      const [name, reps] = PLAN[step], ph = (c - step * STEP) / STEP;              // повторы: стоя → поза → стоя
-      const k = (1 - Math.cos(ph * reps * 2 * Math.PI)) / 2;
-      q = mix(POSE.stand, POSE[name], k);
-    }
-    draw(q, t);
+    let k = "stand";
+    if (done) k = "wave";
+    else if (PLAN[step] === "bridge") k = ph > .4 && ph < 2.3 ? "bridge" : "stand";
+    else k = (ph > .35 && ph < 1.05) || (ph > 1.4 && ph < 2.2) ? PLAN[step] : "stand";   // два повтора: стоя → наклон → стоя
+    if (k !== cur) { if (cur) el[cur].style.visibility = "hidden"; el[k].style.visibility = "visible"; cur = k; }
   }]);
 })();
 
@@ -2391,11 +2351,11 @@ ROOMS.forEach((r, i) => { const e = mk("div", `left:${RX(i, r.from)}px;width:${r
   const el = {};
   for (const k in F) { const [n, w, h, ax, up = 0] = F[k];
     el[k] = im(`img/fx/cat2-${n}.png`, `left:${RX(R, cx) - ax}px;top:${fy - h - up}px;width:${w}px;height:${h}px;visibility:hidden;pointer-events:none`); }
-  // повторяет за девушкой на экране, с запаздыванием 0,4 с: то же расписание, что у неё (5 упражнений по 2,6 с и отдых 1,6 с).
+  // повторяет за девушкой на экране, с запаздыванием 0,4 с: то же расписание, что у неё (5 упражнений по 2,6 с, в конце она машет — кошка гордо садится).
   // Каждое упражнение держит одну позу; в начале упражнения полсекунды смотрит на экран — «переняла» и повторяет.
-  // Её прыжки кошка не повторяет: тянется вбок и плавно качается — вот-вот упадёт, но удерживается.
-  const MAP = { squat:"crouch", up:"up", lunge:"side", jump:"sw", bend:"stretch" };
-  const PLAN = ["squat", "up", "lunge", "jump", "bend"], STEP = 2.6, ALL = STEP * 5, REST = 1.6;
+  // Наклон в одну сторону — тянется вбок; в другую — тянется и плавно качается, вот-вот упадёт; мостик — потягивается.
+  const MAP = { bendL:"side", bendR:"sw", bridge:"stretch" };
+  const PLAN = ["bendL", "bendR", "bridge", "bendL", "bendR"], STEP = 2.6, ALL = STEP * 5, REST = 1.6;
   const WOB = [0, 1, 2, 3, 3, 3, 2, 1, 0, 0];
   let cur = null;
   live.push([R, t => {
