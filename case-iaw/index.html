@@ -1481,6 +1481,12 @@ html body .zbtn .zt { display:none !important; } html body .zbtn { padding:8px !
 </script>
 <style id="iaw-win">@media (max-width:599px) { #winst .win5 h2 { max-width:11em !important; margin-left:auto !important; margin-right:auto !important; } }   /* телефон: «Архизавр / повержен!» в две строки */</style>
 <script id="iaw-win-js">window.WIN_TUNE = { phone:{ scale:1.12, up:15 } };   /* телефон, «Победа»: босс на шаг крупнее и на 15 px выше */</script>
+<script id="mq-fit">// шапка автомата на телефоне: длинное название сайта уменьшается целыми пикселями, кнопки «На сайт» и «Выйти» остаются в рамке
+(() => { const fit = () => { const mq = document.getElementById("mq"), b = mq && mq.querySelector("b"); if (!b) return; b.style.removeProperty("font-size");
+    if (innerWidth > 599) return; const kids = [...mq.children].filter(e => e.offsetWidth);
+    const cs = getComputedStyle(mq), bz = document.getElementById("bez"), lim = () => Math.min(bz ? bz.getBoundingClientRect().right : 1e9, mq.getBoundingClientRect().right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth)), over = () => Math.max(...kids.map(e => e.getBoundingClientRect().right)) > lim() + .5;
+    let f = Math.round(parseFloat(getComputedStyle(b).fontSize)); for (let i = 0; i < 24 && over() && f > 9; i++) b.style.setProperty("font-size", --f + "px", "important"); };
+  addEventListener("resize", () => requestAnimationFrame(fit)); addEventListener("load", fit); { const mq = document.getElementById("mq"); if (mq && window.ResizeObserver) { let busy = false; const ro = new ResizeObserver(() => { if (busy) return; busy = true; fit(); requestAnimationFrame(() => { busy = false; }); }); ro.observe(mq); [...mq.children].forEach(e => { if (e.tagName !== "B") ro.observe(e); }); } } if (document.fonts) document.fonts.ready.then(fit); requestAnimationFrame(fit); })();</script>
 <style id="pult-focus">/* на телефоне и планшете без рамки фокуса: «Удар» после «Играть» выглядел выше «Назад» */
 @media (hover:none) and (pointer:coarse) { #panel button:focus, #panel a:focus, #panel button:focus-visible, #panel a:focus-visible { outline:none !important; } }</style>
 <script id="sw-reg">if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("../sw.js").catch(() => {}));   // кэш картинок между заходами (sw.js)</script>

@@ -1649,6 +1649,19 @@ html body #panel .ktkc .kb i { width:auto !important; height:calc((var(--kh, 42p
   addEventListener("resize", () => requestAnimationFrame(set)); addEventListener("load", set); new ResizeObserver(set).observe(document.getElementById("prev")); set(); })();</script>
 <style id="ktk-wheel-tab">/* вертикальный планшет: без руля, как на телефоне */
 @media (min-width:600px) and (max-width:820px) { html body .wheel { display:none !important; } html body #panel .pspace { flex:1 1 auto !important; width:auto !important; height:0 !important; margin:0 !important; } }</style>
+<script id="ktk-lite-site">// телефон и вертикальный планшет: вместо живых копий сайта на Тильде — снимки страницы; три живых сайта сразу iPhone не тянул
+(() => { const LITE = matchMedia("(max-width:820px)");
+  const pic = src => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#fff;scrollbar-width:none}html::-webkit-scrollbar{display:none}img{display:block;width:100%;height:auto}</style></head><body><img src="${new URL(src, location.href).href}" alt=""></body></html>`;
+  const swap = (f, src) => { f.removeAttribute("src"); f.srcdoc = pic(src); };
+  if (typeof liveFrame === "function") { const lf0 = liveFrame; liveFrame = function (box, phone, grey, url) { const f = lf0.apply(this, arguments); if (LITE.matches && f && !grey && !url) swap(f, phone ? "m/p_m_main.webp" : "m/p_d_main.webp"); return f; }; }
+  if (typeof devFrames === "function") { const df0 = devFrames; devFrames = function (box, block) { const r = df0.apply(this, arguments); if (LITE.matches) { const n = ["d", "t", "m"]; box.querySelectorAll("iframe").forEach((f, i) => swap(f, `m/v_${n[i] || "m"}${block ? 1 : 0}.webp`)); } return r; }; }
+})();</script>
+<script id="mq-fit">// шапка автомата на телефоне: длинное название сайта уменьшается целыми пикселями, кнопки «На сайт» и «Выйти» остаются в рамке
+(() => { const fit = () => { const mq = document.getElementById("mq"), b = mq && mq.querySelector("b"); if (!b) return; b.style.removeProperty("font-size");
+    if (innerWidth > 599) return; const kids = [...mq.children].filter(e => e.offsetWidth);
+    const cs = getComputedStyle(mq), bz = document.getElementById("bez"), lim = () => Math.min(bz ? bz.getBoundingClientRect().right : 1e9, mq.getBoundingClientRect().right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth)), over = () => Math.max(...kids.map(e => e.getBoundingClientRect().right)) > lim() + .5;
+    let f = Math.round(parseFloat(getComputedStyle(b).fontSize)); for (let i = 0; i < 24 && over() && f > 9; i++) b.style.setProperty("font-size", --f + "px", "important"); };
+  addEventListener("resize", () => requestAnimationFrame(fit)); addEventListener("load", fit); { const mq = document.getElementById("mq"); if (mq && window.ResizeObserver) { let busy = false; const ro = new ResizeObserver(() => { if (busy) return; busy = true; fit(); requestAnimationFrame(() => { busy = false; }); }); ro.observe(mq); [...mq.children].forEach(e => { if (e.tagName !== "B") ro.observe(e); }); } } if (document.fonts) document.fonts.ready.then(fit); requestAnimationFrame(fit); })();</script>
 <style id="pult-focus">/* на телефоне и планшете без рамки фокуса: «Удар» после «Играть» выглядел выше «Назад» */
 @media (hover:none) and (pointer:coarse) { #panel button:focus, #panel a:focus, #panel button:focus-visible, #panel a:focus-visible { outline:none !important; } }</style>
 <script id="sw-reg">if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("../sw.js").catch(() => {}));   // кэш картинок между заходами (sw.js)</script>

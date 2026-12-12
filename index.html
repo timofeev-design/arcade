@@ -2866,7 +2866,7 @@ function render() {
   let cam = camX * u - (anchor + (0.5 - anchor) * k) * vw;
   const camF = Math.max(0, Math.min(WORLD_W * u - vw, cam));
   cam = snap(camF);
-  world.style.left = -cam + "px"; camNow = cam;
+  world.style.transform = `translate3d(${-cam}px,0,0) scale(${u})`; camNow = cam;   // сдвиг слоем, без перерисовки мира (Safari на iPhone)
   // шаг: идёт, пока движется; путь копится для смены кадров раскадровки
   if (lastX !== null && hashP === undefined && performance.now() >= jumpTill) {
     const d = heroX - lastX;
@@ -3220,6 +3220,18 @@ window.__marks = { seams: seams.map(pOf), stops: stops.map(pOf) };
   window.__arcPause = on => { if (paused === on) return; paused = on; const v = document.getElementById("view"); if (v) v.style.visibility = on ? "hidden" : "";
     if (!on) { const l = q; q = []; l.forEach(cb => raf(cb)); } }; })();
 </script>
+<script id="ios-cull">// дальние комнаты не рисуются: всё, что дальше экрана от камеры, прячем (visibility), Safari их не перерисовывает и не смешивает
+(() => { const W = document.getElementById("world"); if (!W || typeof render !== "function") return;
+  let box = [], n = -1, lastC = null, lastV = 0;
+  const scan = () => { n = W.children.length; box = [...W.children].map(e => [e, e.offsetLeft, e.offsetLeft + e.offsetWidth]); };
+  const cull = () => { const k = (typeof u === "number" && u) || 1, v = innerWidth;
+    if (W.children.length !== n) { scan(); lastC = null; }
+    if (lastC !== null && Math.abs(camNow - lastC) < v * .4 && v === lastV) return; lastC = camNow; lastV = v;
+    const a = (camNow - v * 1.2) / k, b = (camNow + v * 2.2) / k;
+    for (const [e, l, r] of box) e.classList.toggle("far", r < a || l > b); };
+  const r0 = render; render = function () { const x = r0.apply(this, arguments); try { cull(); } catch (e) {} return x; };
+  addEventListener("resize", () => { n = -1; }); setInterval(() => { if (W.children.length !== n) { lastC = null; cull(); } }, 1500); cull(); })();</script>
+<style id="ios-cull-css">#world > .far { visibility:hidden !important; } #world > .far * { visibility:hidden !important; animation-play-state:paused !important; }</style>
 <script id="sw-reg">if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));   // кэш картинок между заходами (sw.js)</script>
 </body>
 </html>
