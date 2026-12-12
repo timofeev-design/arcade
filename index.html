@@ -2052,7 +2052,7 @@ ROOMS.forEach((r, i) => { const e = mk("div", `left:${RX(i, r.from)}px;width:${r
   };
   let lzT = 0;
   live.push([R, t => {
-    if (t - lzT < 120) return; lzT = t;
+    if (t - lzT < 120 || cv.classList.contains("far")) return; lzT = t;   // комната за кадром — лазеры не считаем
     g.clearRect(0, 0, W, Hh);
     const lit = lz.filter(l => l.on).length;
     for (const l of lz) {
@@ -2217,8 +2217,12 @@ ROOMS.forEach((r, i) => { const e = mk("div", `left:${RX(i, r.from)}px;width:${r
       const hop = phase === "marq" ? (marq >> 1) % 2 : 0; spr(g, walk ? HB : HA, COLX[hc], HY - hop, PK);
       if (caught > 0) { const x = COLX[hc]; g.fillStyle = CY; [[x - 1, HY - 1], [x + 15, HY - 1], [x + 7, HY - 3], [x + 4, HY - 2], [x + 10, HY - 2]].forEach(([a, b]) => g.fillRect(a, b, 1, 1)); caught--; }
       g.fillStyle = CY; String(score).padStart(2, "0").split("").forEach((d, i) => [...DIG[d]].forEach((v, k) => { if (v === "1") g.fillRect(70 + i * 4 + k % 3, 3 + Math.floor(k / 3), 1, 1); })); };
-    const loop = t => { requestAnimationFrame(loop); const dt = Math.min(100, t - last); last = t; acc += dt; const per = phase === "marq" ? 120 : (reduce ? 600 : 380);
-      while (acc >= per) { acc -= per; step(); } draw(); };
+    let dirty = true;
+    const loop = t => { requestAnimationFrame(loop); const dt = Math.min(100, t - last); last = t;
+      if (Math.abs(R - roomNow) > 1) return;                                 // герой далеко — игра стоит и не рисуется
+      acc += dt; const per = phase === "marq" ? 120 : (reduce ? 600 : 380);
+      while (acc >= per) { acc -= per; step(); dirty = true; }
+      if (dirty || caught > 0) { draw(); dirty = false; } };                 // перерисовка только когда картинка меняется
     requestAnimationFrame(loop);
   }
   const cv = mk("canvas", `left:${RX(R, 812)}px;top:334px;width:160px;height:160px;image-rendering:pixelated;pointer-events:none`); cv.width = 80; cv.height = 80; catchGame(cv);
@@ -3223,7 +3227,7 @@ window.__marks = { seams: seams.map(pOf), stops: stops.map(pOf) };
 <script id="ios-cull">// дальние комнаты не рисуются: всё, что дальше экрана от камеры, прячем (visibility), Safari их не перерисовывает и не смешивает
 (() => { const W = document.getElementById("world"); if (!W || typeof render !== "function") return;
   let box = [], n = -1, lastC = null, lastV = 0;
-  const scan = () => { n = W.children.length; box = [...W.children].map(e => [e, e.offsetLeft, e.offsetLeft + e.offsetWidth]); };
+  const scan = () => { const hid = [...W.querySelectorAll(":scope > .far")]; hid.forEach(e => e.classList.remove("far")); n = W.children.length; box = [...W.children].map(e => [e, e.offsetLeft, e.offsetLeft + e.offsetWidth]); hid.forEach(e => e.classList.add("far")); };
   const cull = () => { const k = (typeof u === "number" && u) || 1, v = innerWidth;
     if (W.children.length !== n) { scan(); lastC = null; }
     if (lastC !== null && Math.abs(camNow - lastC) < v * .4 && v === lastV) return; lastC = camNow; lastV = v;
@@ -3231,7 +3235,7 @@ window.__marks = { seams: seams.map(pOf), stops: stops.map(pOf) };
     for (const [e, l, r] of box) e.classList.toggle("far", r < a || l > b); };
   const r0 = render; render = function () { const x = r0.apply(this, arguments); try { cull(); } catch (e) {} return x; };
   addEventListener("resize", () => { n = -1; }); setInterval(() => { if (W.children.length !== n) { lastC = null; cull(); } }, 1500); cull(); })();</script>
-<style id="ios-cull-css">#world > .far { visibility:hidden !important; } #world > .far * { visibility:hidden !important; animation-play-state:paused !important; }</style>
+<style id="ios-cull-css">#world > .far { display:none !important; }</style>
 <script id="sw-reg">if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));   // кэш картинок между заходами (sw.js)</script>
 </body>
 </html>
